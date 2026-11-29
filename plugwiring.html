@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UK 3-Pin Plug Wiring & Potential Difference Simulator (BS 1363)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: #0b1120;
+      color: #f8fafc;
+      user-select: none;
+    }
+
+    .font-mono-tech {
+      font-family: var(--font-mono);
+    }
+
+    /* Smooth SVG path and transform animations */
+    .wire-transition {
+      transition: d 0.75s cubic-bezier(0.34, 1.56, 0.64, 1), stroke 0.4s ease, opacity 0.4s ease;
+    }
+
+    .fuse-transition {
+      transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.45s ease;
+    }
+
+    .badge-transition {
+      transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    /* AC Current Pulse Animation */
+    @keyframes acPulse {
+      0% { stroke-dashoffset: 48; }
+      50% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: 48; }
+    }
+
+    .ac-current-flow {
+      stroke-dasharray: 10 14;
+      animation: acPulse 1.1s ease-in-out infinite;
+    }
+
+    /* High Surge Current Pulse */
+    @keyframes surgePulse {
+      0% { stroke-dashoffset: 36; }
+      100% { stroke-dashoffset: 0; }
+    }
+
+    .surge-current-flow {
+      stroke-dasharray: 12 6;
+      animation: surgePulse 0.25s linear infinite;
+    }
+
+    /* Danger / Electrocution Hazard Pulse */
+    @keyframes dangerGlow {
+      0%, 100% { opacity: 0.45; filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.7)); }
+      50% { opacity: 1; filter: drop-shadow(0 0 22px rgba(239, 68, 68, 1)); }
+    }
+
+    .hazard-pulse {
+      animation: dangerGlow 0.9s ease-in-out infinite;
+    }
+
+    /* Heating Element Glow */
+    @keyframes heatGlow {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.7)); }
+      50% { filter: drop-shadow(0 0 18px rgba(251, 146, 60, 1)); }
+    }
+
+    .element-heating {
+      animation: heatGlow 1.2s ease-in-out infinite;
+    }
+
+    /* Smoke / Fire rising animation */
+    @keyframes riseSmoke {
+      0% { transform: translateY(0) scale(0.8); opacity: 0.85; }
+      100% { transform: translateY(-48px) scale(1.6); opacity: 0; }
+    }
+
+    .smoke-particle-1 { animation: riseSmoke 1.6s ease-out infinite; }
+    .smoke-particle-2 { animation: riseSmoke 1.6s ease-out 0.5s infinite; }
+    .smoke-particle-3 { animation: riseSmoke 1.6s ease-out 1.0s infinite; }
+
+    /* Blueprint subtle grid background */
+    .blueprint-bg {
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    /* Custom subtle scrollbar only if screen is very small */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col justify-between p-2.5 sm:p-4 gap-2.5 select-none">
+
+  <!-- TOP HEADER BAR -->
+  <header class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-slate-700/80 rounded-xl px-4 py-2 shadow-lg shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-amber-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">UK 3-Pin Plug Wiring &amp; Electrical Safety</h1>
+          <span class="hidden sm:inline-block text-[11px] font-mono-tech uppercase tracking-wider px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30">BS 1363 • GCSE Physics</span>
+        </div>
+        <p class="text-xs text-slate-400 hidden sm:block">Select a wiring configuration, toggle Potential Difference (p.d.) probes, and test circuit behaviour.</p>
+      </div>
+    </div>
+
+    <!-- Top Right Display Toggles & Quick Action -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Toggle Potential Difference Badges -->
+      <button id="togglePdBtn" onclick="togglePdOverlay()" class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border transition-all bg-indigo-600/25 border-indigo-400/60 text-indigo-200 hover:bg-indigo-600/40">
+        <span class="w-2.5 h-2.5 rounded-full bg-indigo-400 animate-pulse"></span>
+        <span>p.d. Probes: <strong id="pdToggleText">ON</strong></span>
+      </button>
+
+      <!-- Appliance Switch Toggle -->
+      <button id="applianceSwitchBtn" onclick="toggleApplianceSwitch()" class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border transition-all bg-slate-800 border-slate-600 text-slate-200 hover:bg-slate-700" title="Toggle internal appliance switch">
+        <span>Appliance Switch:</span>
+        <span id="applianceSwitchBadge" class="px-1.5 py-0.5 rounded text-xs font-mono-tech font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">CLOSED</span>
+      </button>
+
+      <!-- Primary Power ON / Test Effect Button -->
+      <button id="powerBtn" onclick="togglePower()" class="flex items-center gap-2 px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-extrabold tracking-wide uppercase shadow-lg transition-all bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/60 cursor-pointer">
+        <svg id="powerIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5.636 5.636a9 9 0 1012.728 0M12 3v9" />
+        </svg>
+        <span id="powerBtnText">Power ON / Test</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE GRID -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-2.5 min-h-0">
+
+    <!-- LEFT SIDEBAR: WIRING SCENARIOS & FAULT INJECTION (3 cols on lg) -->
+    <aside class="lg:col-span-3 flex flex-col justify-between bg-slate-900/90 border border-slate-700/80 rounded-xl p-3 gap-2 overflow-y-auto">
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">1. Wiring &amp; Fuse Scenarios</h2>
+          <span class="text-[11px] font-mono-tech text-slate-500">Click to animate</span>
+        </div>
+
+        <div id="scenarioButtons" class="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
+          <!-- Scenario 1: Correct -->
+          <button data-scenario="correct" onclick="selectScenario('correct')" class="scenario-btn text-left px-3 py-2 rounded-lg border transition-all flex items-center justify-between gap-2 bg-slate-800/80 border-slate-700 hover:border-slate-500">
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-emerald-400 flex items-center gap-1.5">
+                <span>✓ Correct Wiring (13A)</span>
+              </div>
+              <div class="text-[11px] text-slate-400 leading-tight">Brown→L, Blue→N, G/Y→E • 10A Kettle</div>
+            </div>
+          </button>
+
+          <!-- Scenario 2: Live & Neutral Swapped -->
+          <button data-scenario="swapped_ln" onclick="selectScenario('swapped_ln')" class="scenario-btn text-left px-3 py-2 rounded-lg border transition-all flex items-center justify-between gap-2 bg-slate-800/80 border-slate-700 hover:border-slate-500">
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-amber-400">⇄ Live &amp; Neutral Swapped</div>
+              <div class="text-[11px] text-slate-400 leading-tight">Brown→N, Blue→L • Switch on Neutral!</div>
+            </div>
+          </button>
+
+          <!-- Scenario 3: Live & Earth Swapped -->
+          <button data-scenario="swapped_le" onclick="selectScenario('swapped_le')" class="scenario-btn text-left px-3 py-2 rounded-lg border transition-all flex items-center justify-between gap-2 bg-slate-800/80 border-slate-700 hover:border-slate-500">
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-rose-400">⚡ Live &amp; Earth Swapped</div>
+              <div class="text-[11px] text-slate-400 leading-tight">Brown→E, G/Y→L • Live metal case!</div>
+            </div>
+          </button>
+
+          <!-- Scenario 4: Loose / Unconnected Earth -->
+          <button data-scenario="loose_earth" onclick="selectScenario('loose_earth')" class="scenario-btn text-left px-3 py-2 rounded-lg border transition-all flex items-center justify-between gap-2 bg-slate-800/80 border-slate-700 hover:border-slate-500">
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-yellow-300">⚠ Loose Earth Wire</div>
+              <div class="text-[11px] text-slate-400 leading-tight">Earth detached • Combine with casing fault</div>
+            </div>
+          </button>
+
+          <!-- Scenario 5: No Fuse / Fuse Removed -->
+          <button data-scenario="no_fuse" onclick="selectScenario('no_fuse')" class="scenario-btn text-left px-3 py-2 rounded-lg border transition-all flex items-center justify-between gap-2 bg-slate-800/80 border-slate-700 hover:border-slate-500">
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-sky-300">⊘ Fuse Removed (Open)</div>
+              <div class="text-[11px] text-slate-400 leading-tight">Cartridge fuse taken out • Open circuit</div>
+            </div>
+          </button>
+
+          <!-- Scenario 6: Fuse Rating Too Low -->
+          <button data-scenario="fuse_low" onclick="selectScenario('fuse_low')" class="scenario-btn text-left px-3 py-2 rounded-lg border transition-all flex items-center justify-between gap-2 bg-slate-800/80 border-slate-700 hover:border-slate-500">
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-orange-400">🔥 Fuse Too Low (3A on 10A)</div>
+              <div class="text-[11px] text-slate-400 leading-tight">3A fuse fitted to 2300W (10A) kettle</div>
+            </div>
+          </button>
+
+          <!-- Scenario 7: Fuse Rating Too High -->
+          <button data-scenario="fuse_high" onclick="selectScenario('fuse_high')" class="scenario-btn text-left px-3 py-2 rounded-lg border transition-all flex items-center justify-between gap-2 bg-slate-800/80 border-slate-700 hover:border-slate-500">
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-red-400">💥 Fuse Too High (13A on 1A)</div>
+              <div class="text-[11px] text-slate-400 leading-tight">13A fuse on thin 1A lamp flex + fault</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Optional Fault Injection Box -->
+      <div class="bg-slate-950/80 border border-slate-800 rounded-lg p-2.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">2. Internal Fault Trigger</span>
+          <span id="faultStatusTag" class="text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">NONE</span>
+        </div>
+        <button id="casingFaultBtn" onclick="toggleCasingFault()" class="w-full py-2 px-3 rounded-lg text-xs font-bold border transition-all flex items-center justify-center gap-2 bg-slate-800/90 border-slate-600 text-slate-200 hover:bg-slate-700">
+          <span>⚡ Touch Live Wire to Metal Casing</span>
+        </button>
+        <p class="text-[11px] text-slate-400 leading-snug">
+          Simulates frayed internal insulation touching the outer metal case (tests Earth wire + Fuse protection).
+        </p>
+      </div>
+    </aside>
+
+    <!-- CENTER STAGE: INTERACTIVE UK PLUG & APPLIANCE SVG DIAGRAM (6 cols on lg) -->
+    <section class="lg:col-span-6 flex flex-col bg-slate-900/90 border border-slate-700/80 rounded-xl p-2.5 relative overflow-hidden blueprint-bg">
+
+      <!-- Top Floating Status Strip inside Canvas -->
+      <div class="flex items-center justify-between gap-2 z-10 px-1 mb-1">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Rear Open View: UK Plug (BS 1363)</span>
+          <span id="currentReadout" class="font-mono-tech text-xs px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">I = 0.0 A</span>
+        </div>
+        <div id="circuitStatePill" class="font-mono-tech text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-slate-300">
+          POWER OFF
+        </div>
+      </div>
+
+      <!-- MAIN SVG DIAGRAM -->
+      <div class="flex-1 flex items-center justify-center min-h-0 w-full">
+        <svg id="plugSimSvg" viewBox="0 0 920 500" class="w-full h-full max-h-full" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <!-- Green/Yellow Striped Pattern for Earth Wire -->
+            <pattern id="earthStripePattern" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+              <rect x="0" y="0" width="11" height="20" fill="#16a34a" />
+              <rect x="11" y="0" width="9" height="20" fill="#facc15" />
+            </pattern>
+
+            <!-- Metallic Pin Gradient -->
+            <linearGradient id="brassPinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fde047" />
+              <stop offset="50%" stop-color="#eab308" />
+              <stop offset="100%" stop-color="#a16207" />
+            </linearGradient>
+
+            <!-- Ceramic Fuse Body Gradient -->
+            <linearGradient id="ceramicGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#f8fafc" />
+              <stop offset="50%" stop-color="#e2e8f0" />
+              <stop offset="100%" stop-color="#cbd5e1" />
+            </linearGradient>
+
+            <!-- Silver End Cap Gradient -->
+            <linearGradient id="silverCapGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#e2e8f0" />
+              <stop offset="50%" stop-color="#94a3b8" />
+              <stop offset="100%" stop-color="#475569" />
+            </linearGradient>
+
+            <!-- Glow Filter -->
+            <filter id="neonGlow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          <!-- ========================================================= -->
+          <!-- 1. UK 3-PIN PLUG OUTER CASING (OPEN REAR VIEW)            -->
+          <!-- ========================================================= -->
+          <g id="plugBody">
+            <!-- Outer Plug Molded Shell -->
+            <path d="M 145 55
+                     C 145 25, 345 25, 345 55
+                     L 415 165
+                     C 435 195, 435 345, 415 375
+                     L 385 415
+                     L 105 415
+                     L 75 375
+                     C 55 345, 55 195, 75 165
+                     Z"
+                  fill="#1e293b" stroke="#475569" stroke-width="4" />
+
+            <!-- Inner Recessed Wall -->
+            <path d="M 155 68
+                     C 155 44, 335 44, 335 68
+                     L 398 170
+                     C 415 198, 415 338, 398 365
+                     L 372 400
+                     L 118 400
+                     L 92 365
+                     C 75 338, 75 198, 92 170
+                     Z"
+                  fill="#0f172a" stroke="#334155" stroke-width="2" />
+
+            <!-- Molded Internal Dividers / Barriers -->
+            <path d="M 175 140 L 175 215 L 125 235" fill="none" stroke="#334155" stroke-width="5" stroke-linecap="round" />
+            <path d="M 315 140 L 315 195 L 365 215" fill="none" stroke="#334155" stroke-width="5" stroke-linecap="round" />
+            <circle cx="245" cy="195" r="10" fill="#1e293b" stroke="#475569" stroke-width="2" />
+            <line x1="238" y1="195" x2="252" y2="195" stroke="#475569" stroke-width="2" />
+
+            <!-- Plug Title Stamp -->
+            <text x="245" y="232" text-anchor="middle" fill="#475569" font-size="11" font-weight="800" letter-spacing="1.5">BS 1363 • 230V~</text>
+          </g>
+
+          <!-- ========================================================= -->
+          <!-- 2. THREE BRASS PINS & TERMINALS                           -->
+          <!-- ========================================================= -->
+
+          <!-- TOP EARTH PIN & TERMINAL (E) -->
+          <g id="earthTerminalGroup">
+            <!-- Earth Brass Pin -->
+            <rect x="233" y="54" width="24" height="54" rx="4" fill="url(#brassPinGrad)" stroke="#ca8a04" stroke-width="1.5" />
+            <!-- Earth Terminal Block -->
+            <rect x="225" y="104" width="40" height="28" rx="4" fill="#eab308" stroke="#fef08a" stroke-width="1.5" />
+            <!-- Terminal Screw -->
+            <circle cx="245" cy="118" r="7" fill="#fef08a" stroke="#854d0e" stroke-width="1.5" />
+            <line x1="240" y1="118" x2="250" y2="118" stroke="#854d0e" stroke-width="2" />
+            <!-- Label E -->
+            <rect x="180" y="72" width="38" height="24" rx="5" fill="#14532d" stroke="#22c55e" stroke-width="1.5" />
+            <text x="199" y="88" text-anchor="middle" fill="#86efac" font-size="12" font-weight="800">E</text>
+          </g>
+
+          <!-- BOTTOM-LEFT NEUTRAL PIN & TERMINAL (N) -->
+          <g id="neutralTerminalGroup">
+            <!-- Neutral Brass Pin -->
+            <rect x="115" y="252" width="34" height="24" rx="4" fill="url(#brassPinGrad)" stroke="#ca8a04" stroke-width="1.5" />
+            <!-- Neutral Terminal Block -->
+            <rect x="145" y="246" width="36" height="36" rx="4" fill="#eab308" stroke="#fef08a" stroke-width="1.5" />
+            <!-- Terminal Screw -->
+            <circle cx="163" cy="264" r="7" fill="#fef08a" stroke="#854d0e" stroke-width="1.5" />
+            <line x1="163" y1="259" x2="163" y2="269" stroke="#854d0e" stroke-width="2" />
+            <!-- Label N -->
+            <rect x="94" y="286" width="38" height="24" rx="5" fill="#1e3a8a" stroke="#3b82f6" stroke-width="1.5" />
+            <text x="113" y="302" text-anchor="middle" fill="#93c5fd" font-size="12" font-weight="800">N</text>
+          </g>
+
+          <!-- BOTTOM-RIGHT LIVE PIN, FUSE CLIPS & LIVE TERMINAL (L) -->
+          <g id="liveTerminalGroup">
+            <!-- Live Brass Pin -->
+            <rect x="342" y="210" width="34" height="24" rx="4" fill="url(#brassPinGrad)" stroke="#ca8a04" stroke-width="1.5" />
+            <!-- Top Fuse Clip -->
+            <rect x="332" y="212" width="16" height="22" rx="3" fill="#eab308" stroke="#fef08a" stroke-width="1.2" />
+            <!-- Bottom Fuse Clip -->
+            <rect x="332" y="288" width="16" height="22" rx="3" fill="#eab308" stroke="#fef08a" stroke-width="1.2" />
+            <!-- Live Wire Screw Terminal Block -->
+            <rect x="316" y="306" width="38" height="28" rx="4" fill="#eab308" stroke="#fef08a" stroke-width="1.5" />
+            <circle cx="335" cy="320" r="7" fill="#fef08a" stroke="#854d0e" stroke-width="1.5" />
+            <line x1="330" y1="320" x2="340" y2="320" stroke="#854d0e" stroke-width="2" />
+            <!-- Label L -->
+            <rect x="362" y="248" width="38" height="24" rx="5" fill="#7c2d12" stroke="#f97316" stroke-width="1.5" />
+            <text x="381" y="264" text-anchor="middle" fill="#fdba74" font-size="12" font-weight="800">L</text>
+          </g>
+
+          <!-- ========================================================= -->
+          <!-- 3. CARTRIDGE FUSE (ANIMATES IN/OUT & MELTS ON OVERLOAD)   -->
+          <!-- ========================================================= -->
+          <g id="fuseAssembly" class="fuse-transition" transform="translate(0, 0)">
+            <!-- Fuse Ceramic Barrel -->
+            <rect x="328" y="232" width="24" height="58" rx="3" fill="url(#ceramicGrad)" stroke="#64748b" stroke-width="1.5" />
+            <!-- Cutaway Window showing internal fuse wire -->
+            <rect x="334" y="242" width="12" height="38" rx="2" fill="#1e293b" />
+            <!-- Top & Bottom Silver End Caps -->
+            <rect x="327" y="226" width="26" height="12" rx="2" fill="url(#silverCapGrad)" stroke="#475569" stroke-width="1" />
+            <rect x="327" y="284" width="26" height="12" rx="2" fill="url(#silverCapGrad)" stroke="#475569" stroke-width="1" />
+
+            <!-- Intact Internal Fuse Wire -->
+            <line id="fuseWireIntact" x1="340" y1="238" x2="340" y2="284" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round" />
+
+            <!-- Melted/Blown Fuse Wire (Hidden by default) -->
+            <g id="fuseWireBlown" opacity="0">
+              <path d="M 340 238 L 337 254 L 343 257" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M 340 284 L 343 268 L 337 265" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" />
+              <!-- Spark / Scorch mark -->
+              <circle cx="340" cy="261" r="7" fill="#f97316" opacity="0.7" filter="url(#neonGlow)" />
+              <circle cx="340" cy="261" r="3" fill="#fef08a" />
+            </g>
+
+            <!-- Fuse Rating Tag -->
+            <rect id="fuseRatingBadge" x="358" y="280" width="44" height="22" rx="4" fill="#dc2626" stroke="#fca5a5" stroke-width="1.2" />
+            <text id="fuseRatingText" x="380" y="295" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">13A</text>
+          </g>
+
+          <!-- ========================================================= -->
+          <!-- 4. FLEXIBLE 3-CORE CABLE & STYLIZED APPLIANCE (RIGHT)     -->
+          <!-- ========================================================= -->
+
+          <!-- Outer Cable Sheath (From Plug Cable Grip to Appliance) -->
+          <path id="outerCableJacket" d="M 245 455 L 245 375 C 245 360, 255 355, 270 355 L 495 355 C 520 355, 535 340, 535 315 L 535 280 L 580 280"
+                fill="none" stroke="#334155" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M 245 455 L 245 375 C 245 360, 255 355, 270 355 L 495 355 C 520 355, 535 340, 535 315 L 535 280 L 580 280"
+                fill="none" stroke="#1e293b" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" />
+
+          <!-- Overheating Cable Glow Overlay (for Fuse Too High scenario) -->
+          <path id="cableOverheatGlow" d="M 245 455 L 245 375 C 245 360, 255 355, 270 355 L 495 355 C 520 355, 535 340, 535 315 L 535 280 L 580 280"
+                fill="none" stroke="#ef4444" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" opacity="0" filter="url(#neonGlow)" />
+
+          <!-- Cable Grip (Cord Restraint inside Plug) -->
+          <g id="cableGrip">
+            <rect x="210" y="366" width="70" height="18" rx="4" fill="#cbd5e1" stroke="#475569" stroke-width="1.5" />
+            <circle cx="220" cy="375" r="4" fill="#475569" />
+            <circle cx="270" cy="375" r="4" fill="#475569" />
+            <text x="245" y="408" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">CABLE GRIP</text>
+          </g>
+
+          <!-- ========================================================= -->
+          <!-- 5. INTERNAL INSULATED WIRES (ANIMATED PATHS)              -->
+          <!-- ========================================================= -->
+
+          <!-- Earth Wire (Green/Yellow) inside Plug -->
+          <path id="wireEarthPlug" class="wire-transition"
+                d="M 245 366 C 245 300, 245 200, 245 126"
+                fill="none" stroke="url(#earthStripePattern)" stroke-width="9" stroke-linecap="round" />
+
+          <!-- Neutral Wire (Blue) inside Plug -->
+          <path id="wireNeutralPlug" class="wire-transition"
+                d="M 237 366 C 225 320, 163 310, 163 272"
+                fill="none" stroke="#2563eb" stroke-width="9" stroke-linecap="round" />
+
+          <!-- Live Wire (Brown) inside Plug -->
+          <path id="wireLivePlug" class="wire-transition"
+                d="M 253 366 C 265 345, 335 345, 335 326"
+                fill="none" stroke="#92400e" stroke-width="9" stroke-linecap="round" />
+
+          <!-- Internal Wires inside Appliance (Connecting Cable Entry to Element & Case) -->
+          <!-- Earth inside Appliance -> Bolted to Metal Casing -->
+          <path id="wireEarthApp" d="M 580 272 L 625 272 L 625 135" fill="none" stroke="url(#earthStripePattern)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="625" cy="135" r="6" fill="#22c55e" stroke="#facc15" stroke-width="2" />
+          <text x="636" y="139" fill="#86efac" font-size="10" font-weight="700">EARTHED CASE</text>
+
+          <!-- Neutral inside Appliance -> Heating Element Bottom -->
+          <path id="wireNeutralApp" d="M 580 288 L 655 288 L 655 315 L 700 315" fill="none" stroke="#2563eb" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+
+          <!-- Live inside Appliance -> Appliance Switch -> Heating Element Top -->
+          <path id="wireLiveApp1" d="M 580 280 L 655 280 L 655 215 L 672 215" fill="none" stroke="#92400e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+          <path id="wireLiveApp2" d="M 712 215 L 735 215 L 735 235" fill="none" stroke="#92400e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+
+          <!-- Simulated Internal Fault Jumper (Live Wire touching Metal Casing) -->
+          <path id="faultShortPath" d="M 655 245 Q 640 205 625 180" fill="none" stroke="#ef4444" stroke-width="5" stroke-dasharray="5 4" opacity="0" />
+          <circle id="faultSparkDot" cx="625" cy="180" r="8" fill="#facc15" opacity="0" filter="url(#neonGlow)" />
+
+          <!-- ========================================================= -->
+          <!-- 6. STYLIZED APPLIANCE (METAL-CASED KETTLE / LAMP)         -->
+          <!-- ========================================================= -->
+          <g id="applianceGroup">
+            <!-- Outer Metal Casing -->
+            <rect id="applianceCasing" x="595" y="115" width="275" height="255" rx="22" fill="#1e293b" stroke="#94a3b8" stroke-width="5" />
+
+            <!-- Danger Live Casing Overlay Glow (Hidden unless casing is at 230V!) -->
+            <rect id="casingDangerGlow" x="592" y="112" width="281" height="261" rx="24" fill="none" stroke="#ef4444" stroke-width="8" opacity="0" />
+
+            <!-- Appliance Header Label -->
+            <rect x="615" y="98" width="235" height="28" rx="8" fill="#0f172a" stroke="#475569" stroke-width="1.5" />
+            <text id="applianceTitleText" x="732" y="116" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="800">METAL-CASED KETTLE (2300W • 10A)</text>
+
+            <!-- Appliance Internal Switch -->
+            <g id="applianceSwitchGraphic" class="cursor-pointer" onclick="toggleApplianceSwitch()">
+              <rect x="665" y="192" width="54" height="36" rx="6" fill="#0f172a" stroke="#475569" stroke-width="1.5" />
+              <circle cx="674" cy="215" r="4" fill="#cbd5e1" />
+              <circle cx="710" cy="215" r="4" fill="#cbd5e1" />
+              <!-- Switch Blade -->
+              <line id="switchBladeLine" x1="674" y1="215" x2="710" y2="215" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" />
+              <text x="692" y="185" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">SWITCH</text>
+            </g>
+
+            <!-- Heating Element / Lamp Load Coil -->
+            <g id="heatingElementGroup">
+              <rect x="695" y="235" width="145" height="100" rx="12" fill="#0f172a" stroke="#334155" stroke-width="2" />
+              <path id="heatingCoilPath"
+                    d="M 735 235 L 735 252 L 805 252 L 805 268 L 735 268 L 735 284 L 805 284 L 805 300 L 735 300 L 735 315 L 700 315"
+                    fill="none" stroke="#64748b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+              <text id="loadStatusText" x="768" y="352" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="800">ELEMENT: OFF</text>
+            </g>
+
+            <!-- Hazard Warning Sign on Casing (Appears when casing is Live at 230V!) -->
+            <g id="casingHazardSign" opacity="0">
+              <rect x="608" y="318" width="160" height="38" rx="8" fill="#991b1b" stroke="#f87171" stroke-width="2" />
+              <text x="688" y="335" text-anchor="middle" fill="#fef2f2" font-size="11" font-weight="800">⚡ DANGER: CASE AT 230V!</text>
+              <text x="688" y="349" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="700">FATAL ELECTRIC SHOCK RISK</text>
+            </g>
+
+            <!-- Smoke / Fire Visuals for Overheating Cable -->
+            <g id="fireSmokeGroup" opacity="0">
+              <circle cx="480" cy="340" r="14" fill="#64748b" class="smoke-particle-1" />
+              <circle cx="510" cy="335" r="18" fill="#475569" class="smoke-particle-2" />
+              <circle cx="495" cy="345" r="12" fill="#94a3b8" class="smoke-particle-3" />
+              <path d="M 488 355 Q 495 325 502 355 Q 512 335 516 355 Z" fill="#f97316" filter="url(#neonGlow)" />
+              <rect x="395" y="295" width="195" height="32" rx="7" fill="#7f1d1d" stroke="#f87171" stroke-width="1.5" />
+              <text x="492" y="315" text-anchor="middle" fill="#fef2f2" font-size="11" font-weight="800">🔥 CABLE OVERHEATING / FIRE!</text>
+            </g>
+          </g>
+
+          <!-- ========================================================= -->
+          <!-- 7. ANIMATED AC CURRENT FLOW OVERLAYS (50Hz PULSES)         -->
+          <!-- ========================================================= -->
+          <g id="acFlowLayer" opacity="0">
+            <!-- Current along Live path -->
+            <path id="acFlowLive" d="M 358 222 L 340 222 L 340 320 L 253 366 L 245 375 L 245 455"
+                  fill="none" stroke="#fde047" stroke-width="4" stroke-linecap="round" class="ac-current-flow" />
+            <!-- Current along Neutral path -->
+            <path id="acFlowNeutral" d="M 132 264 L 163 264 L 237 366"
+                  fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" class="ac-current-flow" />
+            <!-- Current through Appliance -->
+            <path id="acFlowAppliance" d="M 580 280 L 655 280 L 655 215 L 735 215 L 735 252 L 805 252 L 805 284 L 735 284 L 735 315 L 580 288"
+                  fill="none" stroke="#fde047" stroke-width="3.5" stroke-linecap="round" class="ac-current-flow" />
+          </g>
+
+          <!-- ========================================================= -->
+          <!-- 8. DYNAMIC POTENTIAL DIFFERENCE (p.d.) PROBE BADGES       -->
+          <!-- ========================================================= -->
+          <g id="pdProbesGroup">
+            <!-- Earth Pin p.d. Badge -->
+            <g id="pdBadgeEarth" transform="translate(278, 62)">
+              <rect x="0" y="0" width="96" height="36" rx="7" fill="#0f172a" stroke="#22c55e" stroke-width="2" />
+              <text x="48" y="14" text-anchor="middle" fill="#86efac" font-size="9.5" font-weight="700">EARTH PIN</text>
+              <text id="pdValEarth" x="48" y="29" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace">0 V</text>
+            </g>
+
+            <!-- Neutral Pin p.d. Badge -->
+            <g id="pdBadgeNeutral" transform="translate(25, 200)">
+              <rect x="0" y="0" width="96" height="36" rx="7" fill="#0f172a" stroke="#3b82f6" stroke-width="2" />
+              <text x="48" y="14" text-anchor="middle" fill="#93c5fd" font-size="9.5" font-weight="700">NEUTRAL PIN</text>
+              <text id="pdValNeutral" x="48" y="29" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace">0 V</text>
+            </g>
+
+            <!-- Live Pin p.d. Badge -->
+            <g id="pdBadgeLive" transform="translate(384, 194)">
+              <rect x="0" y="0" width="104" height="36" rx="7" fill="#0f172a" stroke="#f97316" stroke-width="2" />
+              <text x="52" y="14" text-anchor="middle" fill="#fdba74" font-size="9.5" font-weight="700">LIVE PIN (AC)</text>
+              <text id="pdValLive" x="52" y="29" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace">230 V~</text>
+            </g>
+
+            <!-- Metal Casing p.d. Badge -->
+            <g id="pdBadgeCasing" transform="translate(742, 134)">
+              <rect id="pdBoxCasing" x="0" y="0" width="114" height="38" rx="7" fill="#0f172a" stroke="#22c55e" stroke-width="2" />
+              <text id="pdTitleCasing" x="57" y="14" text-anchor="middle" fill="#86efac" font-size="9.5" font-weight="700">METAL CASING</text>
+              <text id="pdValCasing" x="57" y="30" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace">0 V (SAFE)</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Bottom Legend Strip inside Center Canvas -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/90 text-[11px] text-slate-300 px-1">
+        <div class="flex items-center gap-4">
+          <span class="flex items-center gap-1.5"><span class="w-3.5 h-2 rounded-sm bg-amber-800 border border-amber-500"></span> <strong>Live</strong> (Brown)</span>
+          <span class="flex items-center gap-1.5"><span class="w-3.5 h-2 rounded-sm bg-blue-600 border border-blue-400"></span> <strong>Neutral</strong> (Blue)</span>
+          <span class="flex items-center gap-1.5"><span class="w-3.5 h-2 rounded-sm bg-gradient-to-r from-green-600 to-yellow-400 border border-green-300"></span> <strong>Earth</strong> (Green/Yellow)</span>
+        </div>
+        <div class="font-mono-tech text-slate-400">UK Mains: 230 V AC • 50 Hz</div>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR: TEACHER EXPLANATION & POTENTIAL DIFFERENCE GUIDE (3 cols on lg) -->
+    <aside class="lg:col-span-3 flex flex-col justify-between bg-slate-900/90 border border-slate-700/80 rounded-xl p-3 gap-2.5 overflow-y-auto">
+
+      <!-- Dynamic Scenario Outcome Explanation Card -->
+      <div id="outcomeCard" class="rounded-xl p-3 border transition-all bg-slate-800/90 border-slate-700 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span id="outcomeBadge" class="text-[11px] font-mono-tech font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">READY TO TEST</span>
+          <span id="fuseIndicatorSmall" class="text-[11px] font-mono-tech text-slate-400">Fuse: 13A</span>
+        </div>
+        <h3 id="outcomeTitle" class="text-sm sm:text-base font-extrabold text-white leading-snug">
+          Correctly Wired UK 3-Pin Plug
+        </h3>
+        <p id="outcomeExplanation" class="text-xs text-slate-300 leading-relaxed">
+          All three wires are secured to their correct brass terminals, and a 13A cartridge fuse protects the live wire. Click <strong>Power ON / Test</strong> to observe normal operation.
+        </p>
+        <div id="physicsTakeawayBox" class="p-2 rounded-lg bg-slate-950/70 border border-slate-700/70 text-[11px] text-sky-200 leading-snug">
+          <strong>Key Physics:</strong> The fuse and switch are always placed on the <em>Live</em> wire so the appliance is completely isolated from 230V when switched off or if the fuse blows.
+        </div>
+      </div>
+
+      <!-- Potential Difference (Voltage) Reference Table -->
+      <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-300">Potential Difference (p.d.)</h3>
+          <span class="text-[10px] font-mono-tech text-slate-400">vs. Earth (0 V)</span>
+        </div>
+
+        <div class="space-y-1.5 text-xs">
+          <!-- Live Row -->
+          <div class="p-2 rounded-lg bg-slate-900 border-l-4 border-amber-600 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-amber-300">Live Wire (Brown)</div>
+              <div class="text-[11px] text-slate-400">Alternates ±325V peak (50Hz)</div>
+            </div>
+            <div class="font-mono-tech font-extrabold text-sm text-amber-400 shrink-0">230 V</div>
+          </div>
+
+          <!-- Neutral Row -->
+          <div class="p-2 rounded-lg bg-slate-900 border-l-4 border-blue-500 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-blue-300">Neutral Wire (Blue)</div>
+              <div class="text-[11px] text-slate-400">Completes circuit at substation</div>
+            </div>
+            <div class="font-mono-tech font-extrabold text-sm text-blue-300 shrink-0">~0 V</div>
+          </div>
+
+          <!-- Earth Row -->
+          <div class="p-2 rounded-lg bg-slate-900 border-l-4 border-emerald-500 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-emerald-300">Earth Wire (Green/Yellow)</div>
+              <div class="text-[11px] text-slate-400">Safety path; 0 A normally</div>
+            </div>
+            <div class="font-mono-tech font-extrabold text-sm text-emerald-300 shrink-0">0 V</div>
+          </div>
+        </div>
+
+        <!-- Live-to-Neutral p.d. Summary Callout -->
+        <div class="text-[11px] text-slate-400 bg-slate-900/90 rounded-lg px-2.5 py-1.5 border border-slate-800 flex items-center justify-between">
+          <span>p.d. between Live &amp; Neutral:</span>
+          <span class="font-mono-tech font-bold text-white">230 V - 0 V = 230 V</span>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <script>
+    /**
+     * UK 3-Pin Plug Wiring & Electrical Safety Simulation
+     * State management and animated SVG controller
+     */
+    const state = {
+      scenario: 'correct',     // correct | swapped_ln | swapped_le | loose_earth | no_fuse | fuse_low | fuse_high
+      powerOn: false,          // Whether mains socket switch is ON
+      switchClosed: true,      // Whether internal appliance switch is CLOSED
+      casingFault: false,      // Whether frayed live wire touches metal casing
+      pdOverlay: true,         // Show p.d. probe badges on SVG
+      fuseBlown: false         // Tracks if fuse has melted during current test
+    };
+
+    // Terminal coordinate anchors inside SVG viewBox (0 0 920 500)
+    const TERMINALS = {
+      E: { x: 245, y: 126 },
+      N: { x: 163, y: 272 },
+      L: { x: 335, y: 326 },
+      LOOSE_E: { x: 215, y: 165 }
+    };
+
+    // Scenario Metadata & Physics Explanations
+    const SCENARIOS = {
+      correct: {
+        name: 'Correctly Wired UK 3-Pin Plug (13A)',
+        applianceLabel: 'METAL-CASED KETTLE (2300W • 10A)',
+        fuseRating: '13A',
+        fusePresent: true,
+        wireTargets: { live: 'L', neutral: 'N', earth: 'E' },
+        readyTitle: 'Correctly Wired UK 3-Pin Plug',
+        readyDesc: 'Brown (Live) goes to L via the 13A fuse, Blue (Neutral) goes to N, and Green/Yellow (Earth) goes to E. Click Power ON to run the 10A kettle.',
+        readyPhysics: 'Key Physics: A 2300W kettle draws I = P ÷ V = 2300 ÷ 230 = 10 A. A 13A fuse is just above 10A so it operates safely without blowing.'
+      },
+      swapped_ln: {
+        name: 'Live & Neutral Wires Swapped',
+        applianceLabel: 'METAL-CASED KETTLE (2300W • 10A)',
+        fuseRating: '13A',
+        fusePresent: true,
+        wireTargets: { live: 'N', neutral: 'L', earth: 'E' },
+        readyTitle: 'Danger: Live & Neutral Swapped!',
+        readyDesc: 'Brown (Live) is connected to the Neutral pin, and Blue (Neutral) goes through the fuse to Live. Click Power ON and try toggling the Appliance Switch!',
+        readyPhysics: 'Key Physics: Alternating current still flows so the kettle works, BUT the switch and fuse are now on the Neutral side—leaving the heating element permanently LIVE at 230V!'
+      },
+      swapped_le: {
+        name: 'Live & Earth Wires Swapped',
+        applianceLabel: 'METAL-CASED KETTLE (2300W • 10A)',
+        fuseRating: '13A',
+        fusePresent: true,
+        wireTargets: { live: 'E', neutral: 'N', earth: 'L' },
+        readyTitle: 'Extreme Hazard: Live & Earth Swapped!',
+        readyDesc: 'The Green/Yellow Earth wire is wired to the Live terminal (L), and Brown is wired to Earth (E). Click Power ON to see what happens to the metal casing!',
+        readyPhysics: 'Key Physics: The Earth wire is bolted directly to the outer metal casing. Connecting it to Live puts the entire metal body at 230 V—touching it causes a fatal electric shock!'
+      },
+      loose_earth: {
+        name: 'Loose / Disconnected Earth Wire',
+        applianceLabel: 'METAL-CASED KETTLE (2300W • 10A)',
+        fuseRating: '13A',
+        fusePresent: true,
+        wireTargets: { live: 'L', neutral: 'N', earth: 'LOOSE_E' },
+        readyTitle: 'Hidden Fault: Unconnected Earth Wire',
+        readyDesc: 'The Green/Yellow Earth wire has pulled loose from pin E. Power ON to see it work normally—then click "Touch Live Wire to Metal Casing" to test safety!',
+        readyPhysics: 'Key Physics: Without an Earth connection, there is no low-resistance path to blow the fuse if a Live wire touches the metal casing. The casing stays silently live at 230V.'
+      },
+      no_fuse: {
+        name: 'Cartridge Fuse Removed',
+        applianceLabel: 'METAL-CASED KETTLE (2300W • 10A)',
+        fuseRating: 'NONE',
+        fusePresent: false,
+        wireTargets: { live: 'L', neutral: 'N', earth: 'E' },
+        readyTitle: 'Open Circuit: Fuse Removed',
+        readyDesc: 'The cartridge fuse has been removed from the Live brass clips. Click Power ON to test if any current can reach the appliance.',
+        readyPhysics: 'Key Physics: The fuse sits in series between the Live pin and the Live terminal. Removing it creates an air gap (infinite resistance), preventing current from flowing.'
+      },
+      fuse_low: {
+        name: 'Fuse Rating Too Low (3A on 10A Kettle)',
+        applianceLabel: 'METAL-CASED KETTLE (2300W • 10A)',
+        fuseRating: '3A',
+        fusePresent: true,
+        wireTargets: { live: 'L', neutral: 'N', earth: 'E' },
+        readyTitle: 'Undersized Fuse: 3A Fuse on 10A Appliance',
+        readyDesc: 'A 3A fuse has been fitted instead of a 13A fuse for a 2300W (10A) kettle. Click Power ON to watch the thin fuse wire react to the 10A current!',
+        readyPhysics: 'Key Physics: When 10 A flows through a wire rated for 3 A, heating (P = I²R) melts the thin fuse wire, breaking the circuit safely.'
+      },
+      fuse_high: {
+        name: 'Fuse Rating Too High (13A on 1A Lamp)',
+        applianceLabel: 'THIN-FLEX DESK LAMP (230W • 1A)',
+        fuseRating: '13A',
+        fusePresent: true,
+        wireTargets: { live: 'L', neutral: 'N', earth: 'E' },
+        readyTitle: 'Oversized Fuse: 13A Fuse on Thin 1A Flex',
+        readyDesc: 'A 13A fuse is fitted to a 230W lamp (normal current 1A, thin cable rated max 3A). Power ON and trigger a partial short/fault drawing 9A!',
+        readyPhysics: 'Key Physics: A 9A fault current is below 13A so the fuse DOES NOT BLOW, but it far exceeds the thin cable’s 3A limit—causing dangerous overheating and fire!'
+      }
+    };
+
+    /**
+     * Select a wiring/fuse scenario and smoothly animate wire positions & fuse
+     */
+    function selectScenario(scenarioKey) {
+      state.scenario = scenarioKey;
+      state.fuseBlown = false;
+
+      // Highlight active button
+      document.querySelectorAll('.scenario-btn').forEach(btn => {
+        if (btn.dataset.scenario === scenarioKey) {
+          btn.classList.remove('bg-slate-800/80', 'border-slate-700');
+          btn.classList.add('bg-sky-950/80', 'border-sky-400', 'ring-1', 'ring-sky-400/50');
+        } else {
+          btn.classList.add('bg-slate-800/80', 'border-slate-700');
+          btn.classList.remove('bg-sky-950/80', 'border-sky-400', 'ring-1', 'ring-sky-400/50');
+        }
+      });
+
+      const cfg = SCENARIOS[scenarioKey];
+
+      // Update Appliance Title
+      document.getElementById('applianceTitleText').textContent = cfg.applianceLabel;
+      document.getElementById('fuseIndicatorSmall').textContent = `Fuse: ${cfg.fuseRating}`;
+
+      // Animate Wires to their target terminals
+      animateWirePaths(cfg.wireTargets);
+
+      // Animate Fuse Insertion / Removal / Rating Change
+      animateFuseState(cfg.fusePresent, cfg.fuseRating, false);
+
+      // Automatically enable casing fault for fuse_high demonstration if power is turned on, or reset for others
+      if (scenarioKey === 'fuse_high') {
+        state.casingFault = true;
+      } else if (scenarioKey !== 'loose_earth') {
+        state.casingFault = false;
+      }
+      updateFaultButtonUI();
+
+      // Re-evaluate circuit physics
+      evaluateCircuit();
+    }
+
+    /**
+     * Smoothly morphs the SVG cubic bezier curves of the 3 insulated wires
+     */
+    function animateWirePaths(targets) {
+      const wireLive = document.getElementById('wireLivePlug');
+      const wireNeutral = document.getElementById('wireNeutralPlug');
+      const wireEarth = document.getElementById('wireEarthPlug');
+
+      // Live (Brown) exits cable grip at x=253, y=366
+      const tLive = TERMINALS[targets.live];
+      if (targets.live === 'L') {
+        wireLive.setAttribute('d', `M 253 366 C 265 345, 335 345, ${tLive.x} ${tLive.y}`);
+      } else if (targets.live === 'N') {
+        wireLive.setAttribute('d', `M 253 366 C 235 305, 163 315, ${tLive.x} ${tLive.y}`);
+      } else if (targets.live === 'E') {
+        wireLive.setAttribute('d', `M 253 366 C 275 280, 265 180, ${tLive.x} ${tLive.y}`);
+      }
+
+      // Neutral (Blue) exits cable grip at x=237, y=366
+      const tNeutral = TERMINALS[targets.neutral];
+      if (targets.neutral === 'N') {
+        wireNeutral.setAttribute('d', `M 237 366 C 225 320, 163 310, ${tNeutral.x} ${tNeutral.y}`);
+      } else if (targets.neutral === 'L') {
+        wireNeutral.setAttribute('d', `M 237 366 C 265 330, 335 345, ${tNeutral.x} ${tNeutral.y}`);
+      }
+
+      // Earth (Green/Yellow) exits cable grip at x=245, y=366
+      const tEarth = TERMINALS[targets.earth];
+      if (targets.earth === 'E') {
+        wireEarth.setAttribute('d', `M 245 366 C 245 300, 245 200, ${tEarth.x} ${tEarth.y}`);
+      } else if (targets.earth === 'L') {
+        wireEarth.setAttribute('d', `M 245 366 C 275 340, 335 345, ${tEarth.x} ${tEarth.y}`);
+      } else if (targets.earth === 'LOOSE_E') {
+        wireEarth.setAttribute('d', `M 245 366 C 245 290, 195 215, ${tEarth.x} ${tEarth.y}`);
+      }
+    }
+
+    /**
+     * Animates cartridge fuse popping in/out and updates rating color/text
+     */
+    function animateFuseState(present, rating, blown) {
+      const fuseGroup = document.getElementById('fuseAssembly');
+      const ratingText = document.getElementById('fuseRatingText');
+      const ratingBadge = document.getElementById('fuseRatingBadge');
+      const intactWire = document.getElementById('fuseWireIntact');
+      const blownWire = document.getElementById('fuseWireBlown');
+
+      if (!present) {
+        fuseGroup.setAttribute('transform', 'translate(95, -35) rotate(18)');
+        fuseGroup.style.opacity = '0.18';
+      } else {
+        fuseGroup.setAttribute('transform', 'translate(0, 0) rotate(0)');
+        fuseGroup.style.opacity = '1';
+        ratingText.textContent = rating;
+        ratingBadge.setAttribute('fill', rating === '3A' ? '#dc2626' : '#92400e');
+      }
+
+      if (blown) {
+        intactWire.setAttribute('opacity', '0');
+        blownWire.setAttribute('opacity', '1');
+      } else {
+        intactWire.setAttribute('opacity', '1');
+        blownWire.setAttribute('opacity', '0');
+      }
+    }
+
+    /**
+     * Toggle Mains Power ON/OFF
+     */
+    function togglePower() {
+      state.powerOn = !state.powerOn;
+      if (!state.powerOn) {
+        // Reset blown fuse when turning power off so teacher can re-demonstrate cleanly
+        state.fuseBlown = false;
+        const cfg = SCENARIOS[state.scenario];
+        animateFuseState(cfg.fusePresent, cfg.fuseRating, false);
+      }
+      updatePowerButtonUI();
+      evaluateCircuit();
+    }
+
+    function updatePowerButtonUI() {
+      const btn = document.getElementById('powerBtn');
+      const text = document.getElementById('powerBtnText');
+      if (state.powerOn) {
+        btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500', 'border-emerald-400/60');
+        btn.classList.add('bg-rose-600', 'hover:bg-rose-500', 'border-rose-400/60');
+        text.textContent = 'Power OFF';
+      } else {
+        btn.classList.add('bg-emerald-600', 'hover:bg-emerald-500', 'border-emerald-400/60');
+        btn.classList.remove('bg-rose-600', 'hover:bg-rose-500', 'border-rose-400/60');
+        text.textContent = 'Power ON / Test';
+      }
+    }
+
+    /**
+     * Toggle Internal Appliance Switch (Open vs Closed)
+     */
+    function toggleApplianceSwitch() {
+      state.switchClosed = !state.switchClosed;
+      const badge = document.getElementById('applianceSwitchBadge');
+      const blade = document.getElementById('switchBladeLine');
+
+      if (state.switchClosed) {
+        badge.textContent = 'CLOSED';
+        badge.className = 'px-1.5 py-0.5 rounded text-xs font-mono-tech font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        blade.setAttribute('y2', '215');
+        blade.setAttribute('stroke', '#38bdf8');
+      } else {
+        badge.textContent = 'OPEN';
+        badge.className = 'px-1.5 py-0.5 rounded text-xs font-mono-tech font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        blade.setAttribute('y2', '197');
+        blade.setAttribute('stroke', '#f59e0b');
+      }
+      evaluateCircuit();
+    }
+
+    /**
+     * Toggle Internal Fault (Live wire touching outer metal casing)
+     */
+    function toggleCasingFault() {
+      state.casingFault = !state.casingFault;
+      state.fuseBlown = false;
+      const cfg = SCENARIOS[state.scenario];
+      animateFuseState(cfg.fusePresent, cfg.fuseRating, false);
+      updateFaultButtonUI();
+      evaluateCircuit();
+    }
+
+    function updateFaultButtonUI() {
+      const btn = document.getElementById('casingFaultBtn');
+      const tag = document.getElementById('faultStatusTag');
+      if (state.casingFault) {
+        btn.classList.remove('bg-slate-800/90', 'border-slate-600', 'text-slate-200');
+        btn.classList.add('bg-rose-950', 'border-rose-500', 'text-rose-200');
+        tag.textContent = 'ACTIVE';
+        tag.className = 'text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-500/40';
+      } else {
+        btn.classList.add('bg-slate-800/90', 'border-slate-600', 'text-slate-200');
+        btn.classList.remove('bg-rose-950', 'border-rose-500', 'text-rose-200');
+        tag.textContent = 'NONE';
+        tag.className = 'text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-slate-800 text-slate-400';
+      }
+    }
+
+    /**
+     * Toggle Potential Difference (Voltage) Probes Overlay
+     */
+    function togglePdOverlay() {
+      state.pdOverlay = !state.pdOverlay;
+      const group = document.getElementById('pdProbesGroup');
+      const txt = document.getElementById('pdToggleText');
+      group.style.opacity = state.pdOverlay ? '1' : '0';
+      txt.textContent = state.pdOverlay ? 'ON' : 'OFF';
+    }
+
+    /**
+     * Core Physics Engine: Evaluates voltages, current flow, fuse melting, casing hazard, and updates UI
+     */
+    function evaluateCircuit() {
+      const cfg = SCENARIOS[state.scenario];
+
+      // Visual elements to reset first
+      const acFlowLayer = document.getElementById('acFlowLayer');
+      const heatingCoil = document.getElementById('heatingCoilPath');
+      const loadStatusText = document.getElementById('loadStatusText');
+      const casingDangerGlow = document.getElementById('casingDangerGlow');
+      const casingHazardSign = document.getElementById('casingHazardSign');
+      const cableOverheatGlow = document.getElementById('cableOverheatGlow');
+      const fireSmokeGroup = document.getElementById('fireSmokeGroup');
+      const faultShortPath = document.getElementById('faultShortPath');
+      const faultSparkDot = document.getElementById('faultSparkDot');
+
+      // Reset visuals
+      acFlowLayer.setAttribute('opacity', '0');
+      heatingCoil.setAttribute('stroke', '#64748b');
+      heatingCoil.classList.remove('element-heating');
+      loadStatusText.textContent = 'ELEMENT: OFF';
+      loadStatusText.setAttribute('fill', '#94a3b8');
+      casingDangerGlow.setAttribute('opacity', '0');
+      casingDangerGlow.classList.remove('hazard-pulse');
+      casingHazardSign.setAttribute('opacity', '0');
+      cableOverheatGlow.setAttribute('opacity', '0');
+      cableOverheatGlow.classList.remove('hazard-pulse');
+      fireSmokeGroup.setAttribute('opacity', '0');
+
+      // Show internal fault jumper if active
+      faultShortPath.setAttribute('opacity', state.casingFault ? '1' : '0');
+      faultSparkDot.setAttribute('opacity', (state.casingFault && state.powerOn) ? '1' : '0');
+
+      // Default pin potentials when mains is off or normal
+      let livePinPd = state.powerOn ? '230 V~' : '0 V';
+      let neutralPinPd = '0 V';
+      let earthPinPd = '0 V';
+      let casingPd = '0 V (SAFE)';
+      let casingIsLive = false;
+      let currentAmps = '0.0 A';
+      let pillText = 'POWER OFF';
+      let pillClass = 'font-mono-tech text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-slate-300';
+
+      let outcomeBadge = 'READY TO TEST';
+      let outcomeBadgeClass = 'text-[11px] font-mono-tech font-bold uppercase px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40';
+      let outcomeTitle = cfg.readyTitle;
+      let outcomeDesc = cfg.readyDesc;
+      let outcomePhysics = cfg.readyPhysics;
+
+      // Evaluate behavior when Mains Power is ON
+      if (state.powerOn) {
+        if (state.scenario === 'no_fuse') {
+          pillText = 'OPEN CIRCUIT (NO FUSE)';
+          pillClass = 'font-mono-tech text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300';
+          outcomeBadge = 'OPEN CIRCUIT';
+          outcomeBadgeClass = 'text-[11px] font-mono-tech font-bold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40';
+          outcomeTitle = 'No Current Flows — Circuit Broken at Fuse Holder';
+          outcomeDesc = 'The Live pin is at 230 V, but without a cartridge fuse bridging the brass clips, no current can enter the brown Live wire. The appliance remains completely off.';
+          outcomePhysics = 'Key Physics: Current requires a complete closed conducting loop. An open gap has infinite resistance, so I = 0 A.';
+        }
+        else if (state.scenario === 'swapped_le') {
+          // Green/Yellow wire connected to Live terminal (L) via 13A fuse -> Metal casing becomes 230V immediately!
+          casingIsLive = true;
+          casingPd = '230 V~ DANGER!';
+          casingDangerGlow.setAttribute('opacity', '1');
+          casingDangerGlow.classList.add('hazard-pulse');
+          casingHazardSign.setAttribute('opacity', '1');
+          pillText = 'CRITICAL HAZARD: CASING AT 230V!';
+          pillClass = 'font-mono-tech text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-600/30 border border-rose-400 text-rose-200 animate-pulse';
+
+          outcomeBadge = 'LETHAL HAZARD';
+          outcomeBadgeClass = 'text-[11px] font-mono-tech font-bold uppercase px-2 py-0.5 rounded bg-rose-500/30 text-rose-200 border border-rose-400';
+          outcomeTitle = 'Metal Casing Energised at 230 V!';
+          outcomeDesc = 'Because the Green/Yellow Earth wire was connected to the Live pin (L), the outer metal kettle body is now at 230 V! The fuse does NOT blow because there is no return path yet—until a person touches it.';
+          outcomePhysics = 'Key Physics: If someone touches the 230V casing while standing on the ground (0V), a 230V potential difference drives current through their body to Earth.';
+        }
+        else if (state.scenario === 'fuse_low') {
+          if (state.switchClosed) {
+            // 10A surge melts the 3A fuse!
+            state.fuseBlown = true;
+            animateFuseState(true, '3A', true);
+            currentAmps = '0.0 A (BLOWN)';
+            pillText = '3A FUSE MELTED & BROKE CIRCUIT';
+            pillClass = 'font-mono-tech text-xs font-bold px-2.5 py-0.5 rounded-full bg-orange-500/25 border border-orange-400 text-orange-200';
+
+            outcomeBadge = 'FUSE BLOWN';
+            outcomeBadgeClass = 'text-[11px] font-mono-tech font-bold uppercase px-2 py-0.5 rounded bg-orange-500/25 text-orange-200 border border-orange-400';
+            outcomeTitle = '3A Fuse Wire Overheated & Melted!';
+            outcomeDesc = 'The 2300W kettle tried to draw 10 A—more than triple the 3 A rating of the fuse. The thin fuse wire rapidly heated up and melted, safely breaking the circuit.';
+            outcomePhysics = 'Key Physics: Always choose a fuse rated slightly higher than the normal operating current (e.g., 13A fuse for a 10A kettle; 3A fuse for a 1A lamp).';
+          } else {
+            pillText = 'STANDBY (SWITCH OPEN)';
+            outcomeTitle = 'Appliance Switch is Open';
+            outcomeDesc = 'Close the internal appliance switch to let the 10A kettle draw current through the 3A fuse.';
+          }
+        }
+        else if (state.scenario === 'fuse_high') {
+          if (state.casingFault) {
+            // Simulated 9A partial short fault on thin 1A cable protected by 13A fuse
+            currentAmps = '9.2 A (FAULT!)';
+            acFlowLayer.setAttribute('opacity', '1');
+            cableOverheatGlow.setAttribute('opacity', '1');
+            cableOverheatGlow.classList.add('hazard-pulse');
+            fireSmokeGroup.setAttribute('opacity', '1');
+            pillText = 'FIRE HAZARD: 9.2A IN 3A FLEX (13A FUSE INTACT)';
+            pillClass = 'font-mono-tech text-xs font-bold px-2.5 py-0.5 rounded-full bg-red-600/35 border border-red-400 text-red-200 animate-pulse';
+
+            outcomeBadge = 'FIRE DANGER';
+            outcomeBadgeClass = 'text-[11px] font-mono-tech font-bold uppercase px-2 py-0.5 rounded bg-red-600/35 text-red-200 border border-red-400';
+            outcomeTitle = '13A Fuse Failed to Blow — Thin Cable Burning!';
+            outcomeDesc = 'A fault is drawing 9.2 A through thin lamp flex rated for only 3 A. Because 9.2 A is less than 13 A, the oversized fuse stays intact while the flex overheats and catches fire!';
+            outcomePhysics = 'Key Physics: Fuses protect the flexible cable from overheating. Fitting a 13A fuse to a thin 1A lamp cord removes fire protection.';
+          } else if (state.switchClosed) {
+            currentAmps = '1.0 A';
+            acFlowLayer.setAttribute('opacity', '1');
+            heatingCoil.setAttribute('stroke', '#f97316');
+            heatingCoil.classList.add('element-heating');
+            loadStatusText.textContent = 'LAMP: ON (230W)';
+            loadStatusText.setAttribute('fill', '#fdba74');
+            pillText = 'RUNNING (UNPROTECTED FLEX)';
+            outcomeTitle = 'Lamp Works Normally—Until a Fault Occurs';
+            outcomeDesc = 'Under normal 1A load the lamp lights up, but the 13A fuse is far too large for the thin flex. Click "Touch Live Wire to Metal Casing" to trigger a fault!';
+          }
+        }
+        else if (state.scenario === 'loose_earth') {
+          if (state.casingFault) {
+            // Loose earth + live touching casing -> Casing becomes live at 230V, fuse does NOT blow!
+            casingIsLive = true;
+            casingPd = '230 V~ DANGER!';
+            casingDangerGlow.setAttribute('opacity', '1');
+            casingDangerGlow.classList.add('hazard-pulse');
+            casingHazardSign.setAttribute('opacity', '1');
+            pillText = 'DANGER: CASING AT 230V (NO EARTH PATH)';
+            pillClass = 'font-mono-tech text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-600/30 border border-rose-400 text-rose-200 animate-pulse';
+
+            outcomeBadge = 'SHOCK RISK';
+            outcomeBadgeClass = 'text-[11px] font-mono-tech font-bold uppercase px-2 py-0.5 rounded bg-rose-500/30 text-rose-200 border border-rose-400';
+            outcomeTitle = 'Loose Earth Failed to Blow Fuse — Casing Live!';
+            outcomeDesc = 'The Live wire touched the metal casing, but because the Earth wire is disconnected inside the plug, no surge current can flow to Earth to melt the 13A fuse. The casing remains live at 230V!';
+            outcomePhysics = 'Key Physics: The Earth wire provides a very low-resistance path to ground so a huge surge current immediately blows the fuse.';
+          } else if (state.switchClosed) {
+            currentAmps = '10.0 A';
+            acFlowLayer.setAttribute('opacity', '1');
+            heatingCoil.setAttribute('stroke', '#f97316');
+            heatingCoil.classList.add('element-heating');
+            loadStatusText.textContent = 'HEATING: ON (2300W)';
+            loadStatusText.setAttribute('fill', '#fdba74');
+            pillText = 'WORKING (NO EARTH PROTECTION)';
+            pillClass = 'font-mono-tech text-xs font-bold px-2.5 py-0.5 rounded-full bg-yellow-500/20 border border-yellow-400 text-yellow-200';
+            outcomeBadge = 'UNSAFE';
+            outcomeBadgeClass = 'text-[11px] font-mono-tech font-bold uppercase px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-200 border border-yellow-400';
+            outcomeTitle = 'Appliance Works Normally — Hidden Danger!';
+            outcomeDesc = 'Because the Earth wire carries 0 A during normal operation, the kettle heats up normally. Now click "Touch Live Wire to Metal Casing" to see why the Earth wire is vital!';
+          }
+        }
+        else if (state.scenario === 'swapped_ln') {
+          if (state.switchClosed) {
+            currentAmps = '10.0 A';
+            acFlowLayer.setAttribute('opacity', '1');
+            heatingCoil.setAttribute('stroke', '#f97316');
+            heatingCoil.classList.add('element-heating');
+            loadStatusText.textContent = 'HEATING: ON (REVERSED)';
+            loadStatusText.setAttribute('fill', '#fdba74');
+            pillText = 'WORKING — SWITCH ON NEUTRAL';
+            pillClass = 'font-mono-tech text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/25 border border-amber-400 text-amber-200';
+            outcomeBadge = 'POLARITY FAULT';
+            outcomeBadgeClass = 'text-[11px] font-mono-tech font-bold uppercase px-2 py-0.5 rounded bg-amber-500/25 text-amber-200 border border-amber-400';
+            outcomeTitle = 'Appliance Works, But Wiring is Reversed!';
+            outcomeDesc = 'Alternating current still flows through the element. Now click "Appliance Switch: CLOSED" at the top to turn the kettle OFF—notice the element stays at 230 V!';
+          } else {
+            // Switch is OPEN, yet element is still connected directly to Live via Neutral pin!
+            heatingCoil.setAttribute('stroke', '#ef4444');
+            loadStatusText.textContent = 'OFF — BUT STILL AT 230V!';
+            loadStatusText.setAttribute('fill', '#f87171');
+            pillText = 'DANGER: ELEMENT LIVE WHEN OFF!';
+            pillClass = 'font-mono-tech text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-600/30 border border-rose-400 text-rose-200';
+            outcomeBadge = 'LIVE WHEN OFF';
+            outcomeBadgeClass = 'text-[11px] font-mono-tech font-bold uppercase px-2 py-0.5 rounded bg-rose-500/30 text-rose-200 border border-rose-400';
+            outcomeTitle = 'Appliance Switched OFF, Yet Still at 230 V!';
+            outcomeDesc = 'Because Live and Neutral were swapped, the open switch only disconnected the Neutral return path. The heating element is still directly connected to the 230 V Live supply!';
+            outcomePhysics = 'Key Physics: Switches and fuses must always be wired into the Live (Brown) wire so opening the switch drops the appliance potential to 0 V.';
+          }
+        }
+        else if (state.scenario === 'correct') {
+          if (state.casingFault) {
+            // Correct wiring + casing fault -> Low-resistance Earth path surges current and safely blows 13A fuse!
+            state.fuseBlown = true;
+            animateFuseState(true, '13A', true);
+            casingPd = '0 V (SAFE - FUSE BLEW)';
+            pillText = 'FAULT CLEARED: 13A FUSE BLEW SAFELY!';
+            pillClass = 'font-mono-tech text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400 text-emerald-200';
+
+            outcomeBadge = 'PROTECTED ✓';
+            outcomeBadgeClass = 'text-[11px] font-mono-tech font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-400';
+            outcomeTitle = 'Earth Wire + 13A Fuse Saved the User!';
+            outcomeDesc = 'When the Live wire touched the earthed metal casing, a huge current flowed down the low-resistance Green/Yellow Earth wire, immediately melting the 13A fuse and isolating the 230V supply!';
+            outcomePhysics = 'Key Physics: Earth wire (low R) + Fuse in Live wire = Automatic Disconnection of Supply (ADS), keeping the metal casing safe at 0 V.';
+          } else if (state.switchClosed) {
+            currentAmps = '10.0 A';
+            acFlowLayer.setAttribute('opacity', '1');
+            heatingCoil.setAttribute('stroke', '#f97316');
+            heatingCoil.classList.add('element-heating');
+            loadStatusText.textContent = 'HEATING: ON (2300W)';
+            loadStatusText.setAttribute('fill', '#fdba74');
+            pillText = 'OPERATING SAFELY • 10.0 A';
+            pillClass = 'font-mono-tech text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400 text-emerald-200';
+
+            outcomeBadge = 'SAFE OPERATION';
+            outcomeBadgeClass = 'text-[11px] font-mono-tech font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-400';
+            outcomeTitle = 'Normal Safe Operation (230 V • 10 A)';
+            outcomeDesc = 'Current alternates at 50 Hz between Live (230 V) and Neutral (0 V) through the heating element. The metal casing remains safely at 0 V via the Earth wire.';
+            outcomePhysics = 'Key Physics: Try clicking "Touch Live Wire to Metal Casing" on the left to see how the Earth wire and 13A fuse work together during a fault!';
+          } else {
+            pillText = 'SWITCHED OFF (ISOLATED AT 0V)';
+            pillClass = 'font-mono-tech text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-500/20 border border-sky-400 text-sky-200';
+            outcomeBadge = 'ISOLATED (0V)';
+            outcomeTitle = 'Safely Isolated by Switch on Live Wire';
+            outcomeDesc = 'Because the switch is on the Live wire, opening it disconnects the 230 V supply before it reaches the heating element. The appliance is completely safe at 0 V.';
+          }
+        }
+      }
+
+      // Update Voltage Probe Badges
+      document.getElementById('pdValLive').textContent = livePinPd;
+      document.getElementById('pdValNeutral').textContent = neutralPinPd;
+      document.getElementById('pdValEarth').textContent = earthPinPd;
+      document.getElementById('pdValCasing').textContent = casingPd;
+
+      const pdBoxCasing = document.getElementById('pdBoxCasing');
+      const pdTitleCasing = document.getElementById('pdTitleCasing');
+      const pdValCasingEl = document.getElementById('pdValCasing');
+
+      if (casingIsLive) {
+        pdBoxCasing.setAttribute('stroke', '#ef4444');
+        pdBoxCasing.setAttribute('fill', '#7f1d1d');
+        pdTitleCasing.setAttribute('fill', '#fca5a5');
+        pdValCasingEl.setAttribute('fill', '#fef08a');
+      } else {
+        pdBoxCasing.setAttribute('stroke', '#22c55e');
+        pdBoxCasing.setAttribute('fill', '#0f172a');
+        pdTitleCasing.setAttribute('fill', '#86efac');
+        pdValCasingEl.setAttribute('fill', '#ffffff');
+      }
+
+      // Update Top Status Pill & Current Readout
+      document.getElementById('currentReadout').textContent = `I = ${currentAmps}`;
+      const pill = document.getElementById('circuitStatePill');
+      pill.textContent = pillText;
+      pill.className = pillClass;
+
+      // Update Right Sidebar Explanation Card
+      const badgeEl = document.getElementById('outcomeBadge');
+      badgeEl.textContent = outcomeBadge;
+      badgeEl.className = outcomeBadgeClass;
+      document.getElementById('outcomeTitle').textContent = outcomeTitle;
+      document.getElementById('outcomeExplanation').textContent = outcomeDesc;
+      document.getElementById('physicsTakeawayBox').innerHTML = outcomePhysics;
+    }
+
+    // Initialize simulation on load
+    window.addEventListener('DOMContentLoaded', () => {
+      selectScenario('correct');
+    });
+  </script>
+</body>
+</html>
