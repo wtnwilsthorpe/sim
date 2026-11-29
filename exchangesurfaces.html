@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diffusion Across Biological Exchange Surfaces</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow: hidden; /* Locked 100vh for classroom display */
+            user-select: none;
+        }
+
+        /* Custom large classroom-friendly range sliders */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 14px;
+            cursor: pointer;
+            background: #e2e8f0;
+            border-radius: 999px;
+            border: 1px solid #cbd5e1;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 30px;
+            width: 30px;
+            border-radius: 50%;
+            background: #2563eb;
+            border: 4px solid #ffffff;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -9px;
+            transition: transform 0.1s ease, background-color 0.2s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            background: #1d4ed8;
+        }
+
+        /* Center notch indicator on sliders */
+        .slider-wrapper {
+            position: relative;
+        }
+        .slider-notch {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 3px;
+            height: 22px;
+            background-color: #64748b;
+            border-radius: 2px;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .slider-wrapper input[type=range] {
+            position: relative;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 h-screen w-screen flex flex-col p-3 lg:p-4 gap-3">
+
+    <!-- Top Header & Mode Switcher -->
+    <header class="bg-white rounded-2xl shadow-sm border border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-4 shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xl lg:text-2xl font-extrabold tracking-tight text-slate-900 leading-tight">
+                    Diffusion Across Exchange Surfaces
+                </h1>
+                <p id="header-subtitle" class="text-xs lg:text-sm font-medium text-slate-500">
+                    Explore how structural adaptations affect the rate of gas &amp; nutrient diffusion into the blood
+                </p>
+            </div>
+        </div>
+
+        <!-- Prominent Mode Toggle Switch -->
+        <div class="flex items-center bg-slate-100 p-1.5 rounded-xl border border-slate-200 shadow-inner">
+            <button id="btn-alveoli" onclick="setMode('alveoli')"
+                class="flex items-center gap-2.5 px-5 py-2.5 rounded-lg font-bold text-sm lg:text-base transition-all bg-blue-600 text-white shadow">
+                <span class="w-3 h-3 rounded-full bg-sky-300 animate-pulse"></span>
+                Alveoli (Lungs &bull; O₂)
+            </button>
+            <button id="btn-villi" onclick="setMode('villi')"
+                class="flex items-center gap-2.5 px-5 py-2.5 rounded-lg font-bold text-sm lg:text-base transition-all text-slate-600 hover:text-slate-900">
+                <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                Villi (Small Intestine &bull; Glucose)
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Grid: Simulation Canvas (Left) + Controls & Meter (Right) -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 min-h-0">
+
+        <!-- Left Column: Interactive Live Simulation Canvas -->
+        <section class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col overflow-hidden relative">
+            <!-- Canvas Top Banner / Legend -->
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2">
+                    <span id="sim-badge" class="px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-blue-100 text-blue-800">
+                        Alveolus Cross-Section
+                    </span>
+                    <span id="sim-title" class="font-bold text-slate-800 text-sm lg:text-base">
+                        Gas Exchange: Oxygen (O₂) into Capillary Blood
+                    </span>
+                </div>
+                <!-- Legend Pills -->
+                <div class="flex items-center gap-3 text-xs font-semibold text-slate-600">
+                    <div class="flex items-center gap-1.5">
+                        <span id="legend-particle-dot" class="w-3.5 h-3.5 rounded-full bg-sky-500 inline-block border border-sky-700"></span>
+                        <span id="legend-particle-text">O₂ Molecule</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-4 h-2.5 rounded-full bg-red-600 inline-block border border-red-800"></span>
+                        <span>Red Blood Cell</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3.5 h-3.5 rounded bg-cyan-300/70 inline-block border border-cyan-500"></span>
+                        <span>Moist Film</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Responsive Canvas Container -->
+            <div id="canvas-container" class="flex-1 relative w-full h-full min-h-0 bg-slate-50">
+                <canvas id="simCanvas" class="block w-full h-full"></canvas>
+            </div>
+
+            <!-- Bottom Biological Context Note -->
+            <div class="px-4 py-2.5 bg-slate-800 text-white text-xs lg:text-sm flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <span class="px-2 py-0.5 rounded bg-slate-700 text-amber-300 font-bold uppercase text-[11px] tracking-wider shrink-0">
+                        Biology Note
+                    </span>
+                    <p id="bio-context-text" class="text-slate-100 font-medium leading-snug">
+                        In the lungs, inhaled O₂ dissolves in the thin moisture film lining the alveolus before diffusing across the 1-cell-thick alveolar and capillary walls into red blood cells.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Column: Rate of Diffusion Meter + Interactive Variable Controls -->
+        <aside class="lg:col-span-4 flex flex-col gap-3 min-h-0">
+
+            <!-- Rate of Diffusion Gauge Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col items-center justify-between shrink-0">
+                <div class="w-full flex items-center justify-between mb-1">
+                    <h2 class="text-sm lg:text-base font-extrabold uppercase tracking-wider text-slate-700">
+                        Rate of Diffusion
+                    </h2>
+                    <span class="text-xs font-semibold text-slate-400">Fick's Law Model</span>
+                </div>
+
+                <!-- Semicircular SVG Gauge -->
+                <div class="relative w-full max-w-[270px] flex flex-col items-center my-1">
+                    <svg viewBox="0 0 260 145" class="w-full h-auto overflow-visible">
+                        <defs>
+                            <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#ef4444" />
+                                <stop offset="45%" stop-color="#f59e0b" />
+                                <stop offset="100%" stop-color="#10b981" />
+                            </linearGradient>
+                        </defs>
+                        <!-- Background Track -->
+                        <path d="M 25 130 A 105 105 0 0 1 235 130" fill="none" stroke="#e2e8f0" stroke-width="22" stroke-linecap="round" />
+                        <!-- Active Colored Arc -->
+                        <path id="gauge-arc" d="M 25 130 A 105 105 0 0 1 235 130" fill="none" stroke="url(#gaugeGrad)" stroke-width="22" stroke-linecap="round"
+                              stroke-dasharray="330" stroke-dashoffset="165" class="transition-all duration-300 ease-out" />
+                        <!-- Needle -->
+                        <g id="gauge-needle" transform="translate(130, 130) rotate(0)" class="transition-transform duration-300 ease-out">
+                            <polygon points="-5,0 5,0 1.5,-92 -1.5,-92" fill="#1e293b" />
+                            <circle cx="0" cy="0" r="10" fill="#1e293b" />
+                            <circle cx="0" cy="0" r="4" fill="#ffffff" />
+                        </g>
+                        <!-- Min/Max Labels -->
+                        <text x="20" y="146" font-size="11" font-weight="700" fill="#64748b" text-anchor="middle">ZERO</text>
+                        <text x="130" y="16" font-size="11" font-weight="700" fill="#64748b" text-anchor="middle">NORMAL</text>
+                        <text x="240" y="146" font-size="11" font-weight="700" fill="#64748b" text-anchor="middle">MAX</text>
+                    </svg>
+
+                    <!-- Digital Readout -->
+                    <div class="text-center -mt-3">
+                        <div class="flex items-baseline justify-center gap-1.5">
+                            <span id="rate-number" class="text-3xl lg:text-4xl font-black text-slate-900 tabular-nums">50</span>
+                            <span class="text-sm font-bold text-slate-500">% max rate</span>
+                        </div>
+                        <div id="rate-label" class="text-xs lg:text-sm font-bold text-amber-600 mt-0.5">
+                            Moderate / Normal Diffusion
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Status Explanation Pill -->
+                <div id="status-banner" class="w-full mt-2 px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs lg:text-sm font-semibold text-center leading-snug">
+                    Balanced blood supply, thin wall &amp; moist lining.
+                </div>
+            </div>
+
+            <!-- Interactive Variables Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex-1 flex flex-col justify-between min-h-0">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h2 class="text-sm lg:text-base font-extrabold uppercase tracking-wider text-slate-700">
+                        Control Variables
+                    </h2>
+                    <button onclick="resetControls()"
+                        class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold text-xs lg:text-sm flex items-center gap-1.5 transition cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        Reset
+                    </button>
+                </div>
+
+                <!-- Control 1: Concentration Gradient / Blood Supply -->
+                <div class="py-1.5">
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="slider-gradient" class="font-bold text-slate-800 text-sm lg:text-base">
+                            1. Blood Supply (Gradient)
+                        </label>
+                        <span id="val-gradient" class="px-2.5 py-0.5 rounded-md bg-blue-100 text-blue-800 font-bold text-xs lg:text-sm tabular-nums">
+                            50% (Normal)
+                        </span>
+                    </div>
+                    <div class="slider-wrapper">
+                        <div class="slider-notch"></div>
+                        <input type="range" id="slider-gradient" min="0" max="100" value="50" oninput="updateControls()">
+                    </div>
+                    <div class="flex justify-between text-[11px] font-semibold text-slate-400 mt-0.5">
+                        <span>Poor blood flow (Shallow)</span>
+                        <span>Fast blood flow (Steep)</span>
+                    </div>
+                </div>
+
+                <!-- Control 2: Membrane / Wall Thickness -->
+                <div class="py-1.5">
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="slider-thickness" class="font-bold text-slate-800 text-sm lg:text-base">
+                            2. Membrane Thickness
+                        </label>
+                        <span id="val-thickness" class="px-2.5 py-0.5 rounded-md bg-blue-100 text-blue-800 font-bold text-xs lg:text-sm tabular-nums">
+                            50% (Normal)
+                        </span>
+                    </div>
+                    <div class="slider-wrapper">
+                        <div class="slider-notch"></div>
+                        <input type="range" id="slider-thickness" min="0" max="100" value="50" oninput="updateControls()">
+                    </div>
+                    <div class="flex justify-between text-[11px] font-semibold text-slate-400 mt-0.5">
+                        <span>1-cell thin (Short path)</span>
+                        <span>Thickened / Scarred (Long)</span>
+                    </div>
+                </div>
+
+                <!-- Control 3: Surface Moisture Checkbox -->
+                <div class="pt-1.5">
+                    <label for="check-moisture"
+                        class="flex items-center justify-between p-3 rounded-xl border-2 border-cyan-200 bg-cyan-50/60 hover:bg-cyan-50 cursor-pointer transition">
+                        <div class="flex items-center gap-3">
+                            <input type="checkbox" id="check-moisture" checked onchange="updateControls()"
+                                class="w-6 h-6 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
+                            <div>
+                                <div class="font-bold text-slate-900 text-sm lg:text-base leading-tight">
+                                    3. Surface Moisture Lining
+                                </div>
+                                <div id="moisture-subtext" class="text-xs text-slate-600 font-medium">
+                                    Moist film present: particles dissolve &amp; cross
+                                </div>
+                            </div>
+                        </div>
+                        <span id="moisture-pill" class="px-2.5 py-1 rounded-lg bg-cyan-600 text-white font-bold text-xs uppercase tracking-wide">
+                            Moist
+                        </span>
+                    </label>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <script>
+        // ==========================================
+        // STATE & CONFIGURATION
+        // ==========================================
+        const state = {
+            mode: 'alveoli',      // 'alveoli' or 'villi'
+            gradient: 50,         // 0 to 100 (default 50)
+            thickness: 50,        // 0 to 100 (default 50)
+            moisture: true,       // true or false (default true)
+            diffusionRate: 50     // calculated 0 to 100
+        };
+
+        const modeConfig = {
+            alveoli: {
+                badge: 'Alveolus Cross-Section',
+                title: 'Gas Exchange: Oxygen (O₂) into Capillary Blood',
+                particleName: 'O₂ Molecule',
+                lumenLabel: 'ALVEOLAR AIR SPACE (High O₂ Concentration)',
+                wallLabel: 'Alveolar Epithelium + Capillary Wall',
+                bloodLabel: 'PULMONARY CAPILLARY (Deoxygenated → Oxygenated Blood)',
+                moistureLabel: 'Thin Aqueous Moisture Lining',
+                bioNote: 'In the lungs, inhaled O₂ dissolves in the thin moisture film lining the alveolus before diffusing across the 1-cell-thick alveolar and capillary walls into red blood cells.',
+                particleColor: '#0284c7',
+                particleHighlight: '#7dd3fc',
+                lumenBgTop: '#f0f9ff',
+                lumenBgBottom: '#e0f2fe',
+                wallColor: '#fbcfe8',
+                wallBorder: '#f472b6',
+                cellNucleus: '#db2777'
+            },
+            villi: {
+                badge: 'Small Intestine Villus Cross-Section',
+                title: 'Nutrient Absorption: Glucose into Capillary Blood',
+                particleName: 'Glucose Molecule',
+                lumenLabel: 'INTESTINAL LUMEN (High Digested Nutrient Concentration)',
+                wallLabel: 'Villus Epithelium (Microvilli) + Capillary Wall',
+                bloodLabel: 'VILLUS BLOOD CAPILLARY (Carries Nutrients to Hepatic Portal Vein)',
+                moistureLabel: 'Moist Mucus & Fluid Layer',
+                bioNote: 'In the small intestine, digested nutrients like glucose dissolve in the fluid/mucus layer covering the microvilli and diffuse across the thin epithelial wall into the dense capillary network.',
+                particleColor: '#d97706',
+                particleHighlight: '#fde047',
+                lumenBgTop: '#fffbeb',
+                lumenBgBottom: '#fef3c7',
+                wallColor: '#fed7aa',
+                wallBorder: '#fb923c',
+                cellNucleus: '#c2410c'
+            }
+        };
+
+        // ==========================================
+        // CANVAS SETUP & ENTITIES
+        // ==========================================
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvas-container');
+
+        let width = 800;
+        let height = 500;
+
+        // Geometry layout ratios (updated on resize and thickness change)
+        let layout = {
+            lumenTop: 0,
+            lumenBottom: 230,
+            moistureHeight: 14,
+            wallThicknessPx: 34,
+            capillaryTop: 264,
+            capillaryBottom: 420
+        };
+
+        let particles = [];
+        let rbcs = [];
+        let ripples = []; // Visual splashes when particles dissolve into moisture
+
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            width = rect.width;
+            height = rect.height;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            updateLayoutGeometry();
+        }
+
+        function updateLayoutGeometry() {
+            // Map thickness slider (0..100) to visual wall thickness in pixels (18px to 96px)
+            const minWall = Math.max(16, height * 0.035);
+            const maxWall = Math.max(85, height * 0.21);
+            layout.wallThicknessPx = minWall + (state.thickness / 100) * (maxWall - minWall);
+
+            layout.moistureHeight = state.moisture ? Math.max(12, height * 0.028) : 0;
+            layout.capillaryHeight = Math.max(95, height * 0.26);
+            layout.capillaryBottom = height - 18;
+            layout.capillaryTop = layout.capillaryBottom - layout.capillaryHeight;
+
+            layout.wallBottom = layout.capillaryTop;
+            layout.wallTop = layout.wallBottom - layout.wallThicknessPx;
+
+            layout.lumenTop = 10;
+            layout.lumenBottom = layout.wallTop;
+        }
+
+        function initEntities() {
+            particles = [];
+            rbcs = [];
+            ripples = [];
+
+            // Create diffusing particles
+            const numParticles = 65;
+            for (let i = 0; i < numParticles; i++) {
+                particles.push(createParticle(true));
+            }
+
+            // Create Red Blood Cells in the capillary
+            const numRBC = 9;
+            for (let i = 0; i < numRBC; i++) {
+                rbcs.push({
+                    x: (width / numRBC) * i + Math.random() * 40,
+                    yOffset: (Math.random() - 0.5) * 0.45,
+                    radiusX: 26,
+                    radiusY: 13,
+                    angle: (Math.random() - 0.5) * 0.25,
+                    cargo: 0 // 0 = deoxygenated/empty, 1 = carrying diffused molecules
+                });
+            }
+        }
+
+        function createParticle(randomY = false) {
+            return {
+                x: 25 + Math.random() * (width - 50),
+                y: randomY
+                    ? layout.lumenTop + 25 + Math.random() * Math.max(40, (layout.lumenBottom - layout.lumenTop - 45))
+                    : layout.lumenTop + 15 + Math.random() * 35,
+                vx: (Math.random() - 0.5) * 2.2,
+                vy: (Math.random() - 0.5) * 2.2,
+                state: 'lumen', // 'lumen', 'crossing', 'blood'
+                radius: state.mode === 'alveoli' ? 5.5 : 6.5,
+                dissolvedGlow: 0
+            };
+        }
+
+        // ==========================================
+        // PHYSICS & DIFFUSION CALCULATION
+        // ==========================================
+        function calculateDiffusionRate() {
+            if (!state.moisture) {
+                state.diffusionRate = 0;
+                return;
+            }
+            // Fick's Law approximation:
+            // Gradient factor ranges from 0.15 (at 0%) to 1.45 (at 100%), with 50% -> ~0.85
+            const gradientFactor = 0.15 + (state.gradient / 100) * 1.35;
+            // Thickness factor: thin (0%) = 1.45, normal (50%) = 0.85, thick (100%) = 0.25
+            const thicknessNorm = 0.35 + (state.thickness / 100) * 1.65; // 0.35 to 2.0
+
+            let rawRate = (gradientFactor / thicknessNorm) * 58;
+            state.diffusionRate = Math.max(2, Math.min(100, Math.round(rawRate)));
+        }
+
+        function updateUI() {
+            // Update slider value badges
+            const gradEl = document.getElementById('val-gradient');
+            let gradDesc = 'Normal';
+            if (state.gradient < 30) gradDesc = 'Low / Shallow';
+            else if (state.gradient > 70) gradDesc = 'High / Steep';
+            gradEl.textContent = `${state.gradient}% (${gradDesc})`;
+
+            const thickEl = document.getElementById('val-thickness');
+            let thickDesc = 'Normal';
+            if (state.thickness < 30) thickDesc = 'Very Thin';
+            else if (state.thickness > 70) thickDesc = 'Thickened';
+            thickEl.textContent = `${state.thickness}% (${thickDesc})`;
+
+            // Moisture badge
+            const mPill = document.getElementById('moisture-pill');
+            const mSub = document.getElementById('moisture-subtext');
+            if (state.moisture) {
+                mPill.textContent = 'Moist';
+                mPill.className = 'px-2.5 py-1 rounded-lg bg-cyan-600 text-white font-bold text-xs uppercase tracking-wide';
+                mSub.textContent = 'Moist film present: particles dissolve & cross';
+            } else {
+                mPill.textContent = 'Dry';
+                mPill.className = 'px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold text-xs uppercase tracking-wide';
+                mSub.textContent = 'Surface dry: particles bounce off & cannot dissolve';
+            }
+
+            // Update Gauge Needle & Arc
+            const rate = state.diffusionRate;
+            document.getElementById('rate-number').textContent = rate;
+
+            // Arc total length is ~330. Offset 330 = 0%, Offset 0 = 100%
+            const offset = 330 - (rate / 100) * 330;
+            document.getElementById('gauge-arc').style.strokeDashoffset = offset;
+
+            // Angle from -90deg (0%) to +90deg (100%)
+            const angle = -90 + (rate / 100) * 180;
+            document.getElementById('gauge-needle').setAttribute('transform', `translate(130, 130) rotate(${angle})`);
+
+            // Rate label & status explanation
+            const rateLabel = document.getElementById('rate-label');
+            const statusBanner = document.getElementById('status-banner');
+
+            if (!state.moisture) {
+                rateLabel.textContent = 'Diffusion Halted (Dry Surface)';
+                rateLabel.className = 'text-xs lg:text-sm font-bold text-rose-600 mt-0.5';
+                statusBanner.className = 'w-full mt-2 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs lg:text-sm font-semibold text-center leading-snug';
+                statusBanner.textContent = state.mode === 'alveoli'
+                    ? 'Without moisture, O₂ cannot dissolve to cross the alveolar wall!'
+                    : 'Without fluid/mucus moisture, nutrients cannot dissolve to cross the villus!';
+            } else if (rate >= 70) {
+                rateLabel.textContent = 'Rapid / Optimal Diffusion';
+                rateLabel.className = 'text-xs lg:text-sm font-bold text-emerald-600 mt-0.5';
+                statusBanner.className = 'w-full mt-2 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs lg:text-sm font-semibold text-center leading-snug';
+                statusBanner.textContent = 'Steep concentration gradient + short diffusion distance = rapid uptake!';
+            } else if (rate >= 35) {
+                rateLabel.textContent = 'Moderate / Normal Diffusion';
+                rateLabel.className = 'text-xs lg:text-sm font-bold text-amber-600 mt-0.5';
+                statusBanner.className = 'w-full mt-2 px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs lg:text-sm font-semibold text-center leading-snug';
+                statusBanner.textContent = 'Steady blood flow maintains gradient across the moist membrane.';
+            } else {
+                rateLabel.textContent = 'Slow / Impaired Diffusion';
+                rateLabel.className = 'text-xs lg:text-sm font-bold text-rose-600 mt-0.5';
+                statusBanner.className = 'w-full mt-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs lg:text-sm font-semibold text-center leading-snug';
+                if (state.thickness > 65 && state.gradient < 35) {
+                    statusBanner.textContent = 'Thickened wall AND sluggish blood flow severely limit diffusion.';
+                } else if (state.thickness > 65) {
+                    statusBanner.textContent = 'Thickened membrane increases diffusion distance, slowing transfer.';
+                } else {
+                    statusBanner.textContent = 'Sluggish blood flow lets particles build up in blood, flattening the gradient.';
+                }
+            }
+        }
+
+        function updateControls() {
+            state.gradient = parseInt(document.getElementById('slider-gradient').value, 10);
+            state.thickness = parseInt(document.getElementById('slider-thickness').value, 10);
+            state.moisture = document.getElementById('check-moisture').checked;
+
+            updateLayoutGeometry();
+            calculateDiffusionRate();
+            updateUI();
+        }
+
+        function resetControls() {
+            document.getElementById('slider-gradient').value = 50;
+            document.getElementById('slider-thickness').value = 50;
+            document.getElementById('check-moisture').checked = true;
+            updateControls();
+            initEntities();
+        }
+
+        function setMode(newMode) {
+            state.mode = newMode;
+            const cfg = modeConfig[newMode];
+
+            // Toggle Button Styling
+            const btnAlv = document.getElementById('btn-alveoli');
+            const btnVil = document.getElementById('btn-villi');
+            if (newMode === 'alveoli') {
+                btnAlv.className = 'flex items-center gap-2.5 px-5 py-2.5 rounded-lg font-bold text-sm lg:text-base transition-all bg-blue-600 text-white shadow';
+                btnVil.className = 'flex items-center gap-2.5 px-5 py-2.5 rounded-lg font-bold text-sm lg:text-base transition-all text-slate-600 hover:text-slate-900';
+                document.getElementById('sim-badge').className = 'px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-blue-100 text-blue-800';
+                document.getElementById('legend-particle-dot').className = 'w-3.5 h-3.5 rounded-full bg-sky-500 inline-block border border-sky-700';
+            } else {
+                btnVil.className = 'flex items-center gap-2.5 px-5 py-2.5 rounded-lg font-bold text-sm lg:text-base transition-all bg-amber-600 text-white shadow';
+                btnAlv.className = 'flex items-center gap-2.5 px-5 py-2.5 rounded-lg font-bold text-sm lg:text-base transition-all text-slate-600 hover:text-slate-900';
+                document.getElementById('sim-badge').className = 'px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-amber-100 text-amber-800';
+                document.getElementById('legend-particle-dot').className = 'w-3.5 h-3.5 rounded-sm rotate-45 bg-amber-500 inline-block border border-amber-700';
+            }
+
+            document.getElementById('sim-badge').textContent = cfg.badge;
+            document.getElementById('sim-title').textContent = cfg.title;
+            document.getElementById('legend-particle-text').textContent = cfg.particleName;
+            document.getElementById('bio-context-text').textContent = cfg.bioNote;
+
+            updateControls();
+            initEntities();
+        }
+
+        // ==========================================
+        // SIMULATION STEP & RENDERING
+        // ==========================================
+        function stepSimulation() {
+            // Blood flow speed depends on gradient/blood supply slider (0.15 px/frame to 3.8 px/frame)
+            const bloodSpeed = 0.15 + (state.gradient / 100) * 3.6;
+
+            // Update Red Blood Cells
+            const capMidY = (layout.capillaryTop + layout.capillaryBottom) / 2;
+            const capHalfH = (layout.capillaryBottom - layout.capillaryTop) * 0.32;
+
+            for (let rbc of rbcs) {
+                rbc.x += bloodSpeed;
+                if (rbc.x - rbc.radiusX > width) {
+                    rbc.x = -rbc.radiusX - 10;
+                    rbc.cargo = 0; // Fresh deoxygenated / nutrient-poor blood enters from left
+                }
+                rbc.y = capMidY + rbc.yOffset * capHalfH;
+            }
+
+            // Count how many particles are currently lingering in the blood
+            // When blood supply is low, particles accumulate in blood, reducing net gradient!
+            const bloodParticles = particles.filter(p => p.state === 'blood').length;
+            const bloodSaturation = Math.min(1, bloodParticles / 28); // 0 = empty blood, 1 = congested blood
+
+            // Probability of dissolving & crossing when touching moist wall
+            const effectiveGradientProb = Math.max(0.05, (0.15 + (state.gradient / 100) * 0.85) * (1 - bloodSaturation * 0.65));
+
+            // Crossing speed inversely proportional to thickness
+            const crossSpeed = 0.45 + ((100 - state.thickness) / 100) * 1.9;
+
+            for (let i = 0; i < particles.length; i++) {
+                let p = particles[i];
+
+                if (p.state === 'lumen') {
+                    // Brownian motion in air space / intestinal lumen
+                    p.vx += (Math.random() - 0.5) * 0.45;
+                    p.vy += (Math.random() - 0.5) * 0.45;
+
+                    // Speed cap
+                    const maxV = 2.4;
+                    p.vx = Math.max(-maxV, Math.min(maxV, p.vx));
+                    p.vy = Math.max(-maxV, Math.min(maxV, p.vy));
+
+                    p.x += p.vx;
+                    p.y += p.vy;
+
+                    // Bounce off left/right/top walls
+                    if (p.x < 16) { p.x = 16; p.vx *= -1; }
+                    if (p.x > width - 16) { p.x = width - 16; p.vx *= -1; }
+                    if (p.y < layout.lumenTop + 14) { p.y = layout.lumenTop + 14; p.vy = Math.abs(p.vy); }
+
+                    // Interaction with the exchange surface boundary
+                    const surfaceY = layout.wallTop - (state.moisture ? layout.moistureHeight * 0.5 : 0);
+                    if (p.y >= surfaceY) {
+                        if (state.moisture && Math.random() < effectiveGradientProb) {
+                            // Dissolves into moist film and starts diffusing through wall!
+                            p.state = 'crossing';
+                            p.dissolvedGlow = 1.0;
+                            ripples.push({ x: p.x, y: layout.wallTop, r: 2, alpha: 0.85 });
+                        } else {
+                            // Bounces back into lumen (always bounces if dry, or bounces if gradient is shallow)
+                            p.y = surfaceY - 2;
+                            p.vy = -Math.abs(p.vy) - 0.4;
+                            p.vx += (Math.random() - 0.5) * 1.2;
+                        }
+                    }
+                } else if (p.state === 'crossing') {
+                    // Diffusing across the epithelial + capillary membrane
+                    p.y += crossSpeed;
+                    p.x += (Math.random() - 0.5) * 0.9; // slight lateral wiggle
+                    if (p.dissolvedGlow > 0) p.dissolvedGlow -= 0.03;
+
+                    // Reached the bloodstream!
+                    if (p.y >= layout.capillaryTop + 8) {
+                        p.state = 'blood';
+                        p.vy = (Math.random() - 0.5) * 0.8;
+                    }
+                } else if (p.state === 'blood') {
+                    // Carried along by blood flow
+                    p.x += bloodSpeed * 1.05 + (Math.random() - 0.5) * 0.5;
+                    p.y += (Math.random() - 0.5) * 1.2;
+
+                    // Keep inside capillary
+                    if (p.y < layout.capillaryTop + 10) p.y = layout.capillaryTop + 10;
+                    if (p.y > layout.capillaryBottom - 10) p.y = layout.capillaryBottom - 10;
+
+                    // Check if absorbed by a nearby Red Blood Cell (especially in Alveoli)
+                    for (let rbc of rbcs) {
+                        const dx = p.x - rbc.x;
+                        const dy = p.y - rbc.y;
+                        if (Math.abs(dx) < rbc.radiusX && Math.abs(dy) < rbc.radiusY) {
+                            rbc.cargo = Math.min(1, rbc.cargo + 0.35);
+                            if (state.mode === 'alveoli') {
+                                // Bound to haemoglobin! Respawn fresh O2 in lumen
+                                particles[i] = createParticle(false);
+                                break;
+                            }
+                        }
+                    }
+
+                    // Carried out of the capillary exit on the right -> recycle at top lumen to maintain steady-state source
+                    if (p.x > width - 10) {
+                        particles[i] = createParticle(false);
+                    }
+                }
+            }
+
+            // Update moisture dissolve ripples
+            for (let i = ripples.length - 1; i >= 0; i--) {
+                ripples[i].r += 0.7;
+                ripples[i].alpha -= 0.035;
+                if (ripples[i].alpha <= 0) ripples.splice(i, 1);
+            }
+        }
+
+        function drawVilliSurfaceProfile(yBase, amplitude) {
+            // Draws gentle microvilli / villus wave contour for Villi mode
+            ctx.beginPath();
+            ctx.moveTo(0, yBase);
+            const waveLen = 36;
+            for (let x = 0; x <= width + waveLen; x += 6) {
+                const wave = Math.sin((x / waveLen) * Math.PI * 2) * amplitude;
+                ctx.lineTo(x, yBase + wave);
+            }
+        }
+
+        function drawSimulation() {
+            const cfg = modeConfig[state.mode];
+            ctx.clearRect(0, 0, width, height);
+
+            // 1. LUMEN / AIR SPACE BACKGROUND
+            const lumenGrad = ctx.createLinearGradient(0, 0, 0, layout.wallTop);
+            lumenGrad.addColorStop(0, cfg.lumenBgTop);
+            lumenGrad.addColorStop(1, cfg.lumenBgBottom);
+            ctx.fillStyle = lumenGrad;
+            ctx.fillRect(0, 0, width, layout.wallTop);
+
+            // Subtle anatomical curve in background for Alveolus or Villi
+            if (state.mode === 'alveoli') {
+                // Air sac dome shading
+                ctx.save();
+                ctx.strokeStyle = 'rgba(14, 165, 233, 0.14)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(width * 0.5, layout.wallTop - 40, Math.min(width * 0.46, 360), Math.PI, 0);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 2. CAPILLARY BLOOD VESSEL BACKGROUND
+            const bloodGrad = ctx.createLinearGradient(0, layout.capillaryTop, width, layout.capillaryTop);
+            bloodGrad.addColorStop(0, '#991b1b');
+            bloodGrad.addColorStop(0.5, '#b91c1c');
+            bloodGrad.addColorStop(1, '#dc2626');
+            ctx.fillStyle = bloodGrad;
+            ctx.fillRect(0, layout.capillaryTop, width, layout.capillaryBottom - layout.capillaryTop);
+
+            // Bottom capillary endothelial border
+            ctx.fillStyle = '#fca5a5';
+            ctx.fillRect(0, layout.capillaryBottom, width, height - layout.capillaryBottom);
+            ctx.strokeStyle = '#7f1d1d';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, layout.capillaryBottom);
+            ctx.lineTo(width, layout.capillaryBottom);
+            ctx.stroke();
+
+            // Blood flow direction arrows inside capillary
+            ctx.save();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+            const arrowSpacing = 180;
+            const arrowShift = (performance.now() * (0.015 + (state.gradient / 100) * 0.12)) % arrowSpacing;
+            for (let ax = arrowShift - 60; ax < width; ax += arrowSpacing) {
+                const ay = (layout.capillaryTop + layout.capillaryBottom) / 2;
+                ctx.beginPath();
+                ctx.moveTo(ax, ay - 12);
+                ctx.lineTo(ax + 24, ay);
+                ctx.lineTo(ax, ay + 12);
+                ctx.lineTo(ax + 6, ay);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // 3. EPITHELIAL + CAPILLARY MEMBRANE WALL
+            ctx.fillStyle = cfg.wallColor;
+            ctx.fillRect(0, layout.wallTop, width, layout.wallThicknessPx);
+
+            // Draw individual epithelial cells along the wall to visually show thickness
+            const cellWidth = 54;
+            const numCells = Math.ceil(width / cellWidth) + 1;
+            ctx.strokeStyle = cfg.wallBorder;
+            ctx.lineWidth = 1.8;
+
+            for (let c = 0; c < numCells; c++) {
+                const cx = c * cellWidth;
+                ctx.strokeRect(cx, layout.wallTop, cellWidth, layout.wallThicknessPx);
+
+                // Cell nucleus
+                ctx.fillStyle = cfg.cellNucleus;
+                ctx.beginPath();
+                const nucRy = Math.min(7, layout.wallThicknessPx * 0.22);
+                ctx.ellipse(cx + cellWidth / 2, layout.wallTop + layout.wallThicknessPx * 0.52, 9, nucRy, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // If Villi mode, draw brush border (microvilli finger projections) along the top edge of the wall
+            if (state.mode === 'villi') {
+                ctx.save();
+                ctx.fillStyle = cfg.wallColor;
+                ctx.strokeStyle = cfg.wallBorder;
+                ctx.lineWidth = 1.5;
+                const mvWidth = 12;
+                const mvHeight = 11;
+                for (let mx = 0; mx < width; mx += mvWidth) {
+                    ctx.beginPath();
+                    ctx.roundRect(mx + 1, layout.wallTop - mvHeight + 2, mvWidth - 2, mvHeight, [5, 5, 0, 0]);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // 4. MOISTURE LAYER (if checked)
+            if (state.moisture) {
+                const mTop = layout.wallTop - layout.moistureHeight;
+                const moistGrad = ctx.createLinearGradient(0, mTop, 0, layout.wallTop + 2);
+                moistGrad.addColorStop(0, 'rgba(34, 211, 238, 0.22)');
+                moistGrad.addColorStop(1, 'rgba(6, 182, 212, 0.52)');
+                ctx.fillStyle = moistGrad;
+                ctx.fillRect(0, mTop, width, layout.moistureHeight);
+
+                // Shimmering water surface line
+                ctx.strokeStyle = '#06b6d4';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(0, mTop);
+                ctx.lineTo(width, mTop);
+                ctx.stroke();
+            } else {
+                // Dry cracked/dashed warning border
+                ctx.strokeStyle = '#e11d48';
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([8, 6]);
+                ctx.beginPath();
+                ctx.moveTo(0, layout.wallTop);
+                ctx.lineTo(width, layout.wallTop);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // Dissolve ripples
+            for (let r of ripples) {
+                ctx.strokeStyle = `rgba(6, 182, 212, ${r.alpha})`;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(r.x, r.y, r.r * 1.8, r.r * 0.5, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // 5. RED BLOOD CELLS IN CAPILLARY
+            for (let rbc of rbcs) {
+                ctx.save();
+                ctx.translate(rbc.x, rbc.y);
+                ctx.rotate(rbc.angle);
+
+                // Color shifts from dark crimson (deoxygenated) to bright scarlet as cargo increases
+                const rCol = Math.round(185 + rbc.cargo * 65);
+                const gCol = Math.round(28 + rbc.cargo * 30);
+                const bCol = Math.round(28 + rbc.cargo * 30);
+
+                ctx.fillStyle = `rgb(${rCol}, ${gCol}, ${bCol})`;
+                ctx.strokeStyle = '#7f1d1d';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, rbc.radiusX, rbc.radiusY, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Biconcave inner dimple
+                ctx.fillStyle = `rgba(127, 29, 29, 0.35)`;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, rbc.radiusX * 0.55, rbc.radiusY * 0.45, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            // 6. DIFFUSING PARTICLES (O2 or Glucose)
+            for (let p of particles) {
+                ctx.save();
+                ctx.translate(p.x, p.y);
+
+                // Glow if freshly dissolved
+                if (p.dissolvedGlow > 0) {
+                    ctx.fillStyle = `rgba(34, 211, 238, ${p.dissolvedGlow * 0.6})`;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, p.radius + 6, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                if (state.mode === 'alveoli') {
+                    // Draw diatomic O2 molecule (two bonded spheres)
+                    ctx.fillStyle = cfg.particleColor;
+                    ctx.strokeStyle = '#0369a1';
+                    ctx.lineWidth = 1.5;
+
+                    ctx.beginPath();
+                    ctx.arc(-3.2, 0, 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.arc(3.2, 0, 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Specular highlight
+                    ctx.fillStyle = cfg.particleHighlight;
+                    ctx.beginPath();
+                    ctx.arc(-4.2, -1.5, 1.5, 0, Math.PI * 2);
+                    ctx.arc(2.2, -1.5, 1.5, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // Draw hexagonal Glucose molecule
+                    ctx.fillStyle = cfg.particleColor;
+                    ctx.strokeStyle = '#92400e';
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    const r = 6.8;
+                    for (let s = 0; s < 6; s++) {
+                        const a = (s * Math.PI) / 3;
+                        const hx = Math.cos(a) * r;
+                        const hy = Math.sin(a) * r;
+                        if (s === 0) ctx.moveTo(hx, hy);
+                        else ctx.lineTo(hx, hy);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Inner ring highlight
+                    ctx.fillStyle = cfg.particleHighlight;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
+
+            // 7. CLEAR ANATOMICAL LABELS OVERLAY
+            drawLabels(cfg);
+        }
+
+        function drawLabels(cfg) {
+            ctx.save();
+            ctx.font = '700 12px Inter, sans-serif';
+
+            // Top Lumen Label Pill
+            drawPillLabel(16, 18, cfg.lumenLabel, 'rgba(255,255,255,0.9)', '#1e293b', '#cbd5e1');
+
+            // Moisture Label (right aligned above wall)
+            if (state.moisture) {
+                const mText = `✓ ${cfg.moistureLabel}`;
+                const mW = ctx.measureText(mText).width + 18;
+                drawPillLabel(width - mW - 16, layout.wallTop - layout.moistureHeight - 28, mText, 'rgba(236,254,255,0.95)', '#0e7490', '#67e8f9');
+            } else {
+                const dText = '✕ DRY SURFACE (No Moisture Film)';
+                const dW = ctx.measureText(dText).width + 18;
+                drawPillLabel(width - dW - 16, layout.wallTop - 32, dText, 'rgba(255,241,242,0.95)', '#be123c', '#fda4af');
+            }
+
+            // Membrane Thickness Callout Bracket on Left
+            const bracketX = 18;
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(bracketX + 6, layout.wallTop);
+            ctx.lineTo(bracketX, layout.wallTop);
+            ctx.lineTo(bracketX, layout.wallBottom);
+            ctx.lineTo(bracketX + 6, layout.wallBottom);
+            ctx.stroke();
+
+            const wallMidY = (layout.wallTop + layout.wallBottom) / 2;
+            drawPillLabel(bracketX + 12, wallMidY - 12, cfg.wallLabel, 'rgba(255,255,255,0.92)', '#1e293b', '#94a3b8');
+
+            // Capillary Blood Label Pill
+            drawPillLabel(16, layout.capillaryBottom - 32, cfg.bloodLabel, 'rgba(127,29,29,0.88)', '#ffffff', 'rgba(254,202,202,0.4)');
+
+            ctx.restore();
+        }
+
+        function drawPillLabel(x, y, text, bgColor, textColor, borderColor) {
+            ctx.font = '700 12px Inter, sans-serif';
+            const padX = 10;
+            const h = 24;
+            const w = ctx.measureText(text).width + padX * 2;
+
+            ctx.fillStyle = bgColor;
+            ctx.strokeStyle = borderColor;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = textColor;
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, x + padX, y + h / 2 + 0.5);
+        }
+
+        // ==========================================
+        // MAIN ANIMATION LOOP
+        // ==========================================
+        function animate() {
+            stepSimulation();
+            drawSimulation();
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+        });
+
+        window.onload = function () {
+            resizeCanvas();
+            updateControls();
+            initEntities();
+            animate();
+        };
+    </script>
+</body>
+</html>
