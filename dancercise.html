@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exercise Physiology & Respiration Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+        /* Custom range slider styling for smartboard touch friendliness */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 12px;
+            background: #334155;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 3px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+            transition: transform 0.1s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="h-screen overflow-hidden flex flex-col select-none">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-2.5 lg:px-6 flex items-center justify-between gap-4 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 to-sky-500 flex items-center justify-center shadow-md shrink-0">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+            </div>
+            <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white truncate">Exercise Physiology &amp; Respiration</h1>
+        </div>
+
+        <!-- Mode Selector Tabs -->
+        <div class="flex bg-slate-800 p-1 rounded-xl border border-slate-700 shrink-0">
+            <button id="tab-aerobic" class="px-4 sm:px-5 py-2 rounded-lg text-sm sm:text-base lg:text-lg font-extrabold transition-colors bg-sky-500 text-slate-950 shadow">
+                1. Aerobic Exercise
+            </button>
+            <button id="tab-anaerobic" class="px-4 sm:px-5 py-2 rounded-lg text-sm sm:text-base lg:text-lg font-extrabold transition-colors text-slate-300 hover:text-white">
+                2. Anaerobic &amp; Oxygen Debt
+            </button>
+        </div>
+    </header>
+
+    <!-- Fixed-Height Simulation Control Bar -->
+    <section class="bg-slate-800/80 border-b border-slate-700/80 px-4 py-2 lg:px-6 shrink-0">
+        <div class="max-w-[1680px] mx-auto flex items-center justify-between gap-4 h-14">
+            
+            <!-- Playback Controls -->
+            <div class="flex items-center gap-3 shrink-0">
+                <button id="btn-play-pause" class="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-extrabold text-base lg:text-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow transition-colors w-[158px]">
+                    <span id="play-pause-icon">⏸</span>
+                    <span id="play-pause-text">Pause</span>
+                </button>
+                <button id="btn-reset" class="px-5 py-2.5 rounded-xl font-bold text-base lg:text-lg bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-600 transition-colors">
+                    ↺ Reset
+                </button>
+                <div id="sim-status-badge" class="w-[132px] text-center px-3 py-2 rounded-xl text-sm font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    ● LIVE
+                </div>
+            </div>
+
+            <!-- Mode 1 Controls: Intensity Slider & Presets -->
+            <div id="controls-mode-1" class="flex-1 flex items-center gap-4 bg-slate-900/75 px-4 py-2 rounded-xl border border-slate-700 h-13">
+                <div class="flex items-center gap-2.5 w-[285px] shrink-0">
+                    <label for="intensity-slider" class="text-base lg:text-lg font-extrabold text-slate-200">Intensity:</label>
+                    <span id="intensity-val-display" class="mono text-lg lg:text-xl font-black text-sky-400">0% (Still)</span>
+                </div>
+                <input id="intensity-slider" type="range" min="0" max="100" value="0" class="flex-1">
+                <div class="flex gap-2 shrink-0">
+                    <button data-preset="0" class="preset-btn px-3.5 py-1.5 rounded-lg text-sm lg:text-base font-extrabold bg-slate-700 hover:bg-sky-500 hover:text-slate-950 text-slate-100 transition">Still</button>
+                    <button data-preset="30" class="preset-btn px-3.5 py-1.5 rounded-lg text-sm lg:text-base font-extrabold bg-slate-700 hover:bg-sky-500 hover:text-slate-950 text-slate-100 transition">Sway</button>
+                    <button data-preset="65" class="preset-btn px-3.5 py-1.5 rounded-lg text-sm lg:text-base font-extrabold bg-slate-700 hover:bg-sky-500 hover:text-slate-950 text-slate-100 transition">Groove</button>
+                    <button data-preset="95" class="preset-btn px-3.5 py-1.5 rounded-lg text-sm lg:text-base font-extrabold bg-slate-700 hover:bg-sky-500 hover:text-slate-950 text-slate-100 transition">Wild</button>
+                </div>
+            </div>
+
+            <!-- Mode 2 Controls: Anaerobic Sprint/Dance Scenario -->
+            <div id="controls-mode-2" class="hidden flex-1 flex items-center justify-between gap-4 bg-slate-900/75 px-4 py-2 rounded-xl border border-amber-500/40 h-13">
+                <div class="flex items-center gap-3 shrink-0">
+                    <button id="btn-trigger-sprint" class="px-4 py-2 rounded-xl font-extrabold text-base lg:text-lg bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-slate-950 shadow transition-colors">
+                        ⚡ Max Dance Burst
+                    </button>
+                    <button id="btn-stop-recover" class="px-4 py-2 rounded-xl font-extrabold text-base lg:text-lg bg-sky-600 hover:bg-sky-500 text-white transition-colors">
+                        🛑 Stop &amp; Recover
+                    </button>
+                </div>
+                <span id="sprint-stage-pill" class="w-[335px] text-center px-3.5 py-1.5 rounded-full bg-slate-800 text-sky-300 border border-slate-600 text-sm lg:text-base font-extrabold truncate">
+                    Phase 1: Resting Baseline
+                </span>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Main Single-Screen Dashboard Grid -->
+    <main class="flex-1 min-h-0 max-w-[1680px] w-full mx-auto p-3 lg:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+        <!-- Left Column: Front-Facing Dancer & Compact Live Vitals (5 cols on lg) -->
+        <div class="lg:col-span-5 flex flex-col gap-3 min-h-0">
+            
+            <!-- Dancer Canvas Card -->
+            <div class="flex-1 min-h-[200px] bg-slate-900 rounded-2xl border border-slate-800 shadow-xl overflow-hidden flex flex-col">
+                <div class="px-4 py-2 border-b border-slate-800 flex items-center justify-between bg-slate-900/90 shrink-0">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                        <h2 class="text-sm lg:text-base font-extrabold uppercase tracking-wider text-slate-200">Athlete Physiology Model</h2>
+                    </div>
+                    <span id="runner-speed-label" class="mono text-sm lg:text-base font-extrabold px-2.5 py-0.5 rounded bg-slate-800 text-sky-300 w-[138px] text-right">Rest (0 BPM)</span>
+                </div>
+                <div class="relative flex-1 min-h-0 w-full bg-gradient-to-b from-slate-950 via-slate-900 to-slate-800">
+                    <canvas id="runner-canvas"></canvas>
+                </div>
+            </div>
+
+            <!-- Live Vitals Readout Cards (Fixed Height, Classroom-Scale Readouts) -->
+            <div class="grid grid-cols-2 gap-3 shrink-0 h-[126px]">
+                <!-- Heart Rate Card -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 px-4 py-2.5 shadow-lg flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm lg:text-base font-extrabold uppercase tracking-wider text-rose-400">Heart Rate</span>
+                        <span id="heart-pulse-dot" class="w-3 h-3 rounded-full bg-rose-500"></span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="vital-hr" class="mono text-3xl lg:text-4xl font-black text-white">65</span>
+                        <span class="text-sm lg:text-base font-extrabold text-slate-300">BPM</span>
+                    </div>
+                    <div class="h-6 w-full">
+                        <canvas id="ecg-canvas"></canvas>
+                    </div>
+                </div>
+
+                <!-- Breathing Rate Card -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 px-4 py-2.5 shadow-lg flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm lg:text-base font-extrabold uppercase tracking-wider text-sky-400">Breathing Rate</span>
+                        <span id="vital-tidal-vol" class="mono text-xs lg:text-sm font-bold text-slate-300">0.50 L/br</span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="vital-br" class="mono text-3xl lg:text-4xl font-black text-white">14</span>
+                        <span class="text-sm lg:text-base font-extrabold text-slate-300">br/min</span>
+                    </div>
+                    <div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden my-1">
+                        <div id="tidal-bar" class="bg-gradient-to-r from-sky-500 to-teal-400 h-full rounded-full transition-all duration-150" style="width: 15%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Respiration Pathway Bar (Fixed Height) -->
+            <div class="bg-slate-900 rounded-2xl border border-slate-800 px-4 py-2.5 shadow-lg shrink-0 h-[76px] flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm lg:text-base font-extrabold uppercase tracking-wider text-slate-200 shrink-0">Respiration</span>
+                    <span id="atp-split-label" class="mono text-sm lg:text-base font-extrabold text-emerald-400 truncate">100% Aerobic</span>
+                </div>
+                <div class="w-full h-3.5 bg-slate-800 rounded-full overflow-hidden flex border border-slate-700">
+                    <div id="bar-aerobic" class="bg-emerald-500 h-full transition-all duration-200" style="width: 100%"></div>
+                    <div id="bar-anaerobic" class="bg-amber-500 h-full transition-all duration-200" style="width: 0%"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Column: Separate Graphs for Each Rate & Blood Concentration (7 cols on lg) -->
+        <div class="lg:col-span-7 flex flex-col gap-3 min-h-0">
+
+            <!-- Row 1: Separate Rate Graphs (Heart Rate | Breathing Rate) -->
+            <div class="grid grid-cols-2 gap-3 flex-1 min-h-0">
+                <!-- Graph 1A: Heart Rate -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-3 shadow-xl flex flex-col min-h-0">
+                    <div class="flex items-center justify-between gap-2 mb-1 shrink-0">
+                        <h3 class="text-sm lg:text-base font-extrabold text-rose-400 truncate">Heart Rate</h3>
+                        <span id="badge-hr" class="mono text-xs lg:text-sm font-extrabold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 w-[96px] text-center">65 BPM</span>
+                    </div>
+                    <div class="flex-1 min-h-[95px] w-full">
+                        <canvas id="chart-hr"></canvas>
+                    </div>
+                </div>
+
+                <!-- Graph 1B: Breathing Rate (+ O2 Debt EPOC shaded zone on Tab 2) -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-3 shadow-xl flex flex-col min-h-0">
+                    <div class="flex items-center justify-between gap-2 mb-1 shrink-0">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <h3 class="text-sm lg:text-base font-extrabold text-sky-400 truncate">Breathing Rate</h3>
+                            <span id="legend-epoc-zone" class="hidden items-center gap-1 text-xs font-extrabold text-amber-300 shrink-0">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-amber-400/40 border border-amber-400 inline-block"></span> O₂ Debt
+                            </span>
+                        </div>
+                        <span id="badge-br" class="mono text-xs lg:text-sm font-extrabold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 w-[104px] text-center">14 br/min</span>
+                    </div>
+                    <div class="flex-1 min-h-[95px] w-full">
+                        <canvas id="chart-br"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 2: Separate Blood Concentration Graphs (O2, CO2, Glucose, + Lactic Acid on Tab 2) -->
+            <div id="concentrations-grid" class="grid grid-cols-3 gap-3 flex-1 min-h-0">
+                <!-- Graph 2A: Blood Oxygen (O2) -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-3 shadow-xl flex flex-col min-h-0">
+                    <div class="flex items-center justify-between gap-1.5 mb-1 shrink-0">
+                        <h3 class="text-sm lg:text-base font-extrabold text-teal-400 truncate">Blood O₂</h3>
+                        <span id="badge-o2" class="mono text-xs lg:text-sm font-extrabold px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-500/30 w-[76px] text-center">98.2%</span>
+                    </div>
+                    <div class="flex-1 min-h-[95px] w-full">
+                        <canvas id="chart-o2"></canvas>
+                    </div>
+                </div>
+
+                <!-- Graph 2B: Blood Carbon Dioxide (CO2) -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-3 shadow-xl flex flex-col min-h-0">
+                    <div class="flex items-center justify-between gap-1.5 mb-1 shrink-0">
+                        <h3 class="text-sm lg:text-base font-extrabold text-purple-400 truncate">Blood CO₂</h3>
+                        <span id="badge-co2" class="mono text-xs lg:text-sm font-extrabold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 w-[86px] text-center">40 mmHg</span>
+                    </div>
+                    <div class="flex-1 min-h-[95px] w-full">
+                        <canvas id="chart-co2"></canvas>
+                    </div>
+                </div>
+
+                <!-- Graph 2C: Blood Glucose -->
+                <div class="bg-slate-900 rounded-2xl border border-slate-800 p-3 shadow-xl flex flex-col min-h-0">
+                    <div class="flex items-center justify-between gap-1.5 mb-1 shrink-0">
+                        <h3 class="text-sm lg:text-base font-extrabold text-amber-400 truncate">Blood Glucose</h3>
+                        <span id="badge-glu" class="mono text-xs lg:text-sm font-extrabold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 w-[88px] text-center">5.4 mmol</span>
+                    </div>
+                    <div class="flex-1 min-h-[95px] w-full">
+                        <canvas id="chart-glucose"></canvas>
+                    </div>
+                </div>
+
+                <!-- Graph 2D: Blood Lactic Acid (Shown ONLY on Tab 2) -->
+                <div id="card-lactate" class="hidden bg-slate-900 rounded-2xl border border-orange-500/40 p-3 shadow-xl flex flex-col min-h-0">
+                    <div class="flex items-center justify-between gap-1.5 mb-1 shrink-0">
+                        <h3 class="text-sm lg:text-base font-extrabold text-orange-400 truncate">Lactic Acid</h3>
+                        <span id="badge-lactate" class="mono text-xs lg:text-sm font-extrabold px-2 py-0.5 rounded bg-orange-500/25 text-orange-300 border border-orange-500/40 w-[92px] text-center">1.0 mmol</span>
+                    </div>
+                    <div class="flex-1 min-h-[95px] w-full">
+                        <canvas id="chart-lactate"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        /**
+         * Exercise Physiology & Respiration Simulator
+         * Front-facing dancer with intensity-scaled dance moves & separate graphs for each rate & blood concentration.
+         */
+        (function () {
+            // --- Simulation State ---
+            const state = {
+                mode: 'aerobic', // 'aerobic' | 'anaerobic'
+                paused: false,
+                time: 0,
+                targetIntensity: 0,      // 0 to 100
+                currentIntensity: 0,     // Smoothed mechanical effort (0 to 100)
+
+                // Physiological variables
+                heartRate: 65,           // BPM (65 - 190)
+                breathingRate: 14,       // breaths/min (14 - 48)
+                tidalVolume: 0.50,       // Liters (0.50 - 2.60)
+                o2Sat: 98.2,             // Blood O2 concentration %
+                co2Level: 40.0,          // Blood CO2 partial pressure mmHg
+                glucose: 5.4,            // Blood glucose mmol/L
+                lactate: 1.0,            // Blood lactate mmol/L (used only in anaerobic mode)
+                oxygenDebt: 0.0,         // Accumulated O2 deficit in Liters
+                epocActive: false,       // True when recovering from oxygen debt
+
+                // Anaerobic burst sequence timer
+                sprintSequenceActive: false,
+                sprintTimer: 0,
+
+                // Animation phases
+                dancePhase: 0,
+                breathPhase: 0,
+                heartPhase: 0,
+                sweatDrops: [],
+                ecgHistory: new Array(100).fill(0),
+
+                // Rolling time-series history (last 200 samples)
+                historyMax: 200,
+                history: {
+                    hr: [],
+                    br: [],
+                    o2: [],
+                    co2: [],
+                    glucose: [],
+                    lactate: [],
+                    epocZone: []
+                }
+            };
+
+            // --- DOM References ---
+            const tabAerobic = document.getElementById('tab-aerobic');
+            const tabAnaerobic = document.getElementById('tab-anaerobic');
+            const controlsMode1 = document.getElementById('controls-mode-1');
+            const controlsMode2 = document.getElementById('controls-mode-2');
+            const btnPlayPause = document.getElementById('btn-play-pause');
+            const playPauseIcon = document.getElementById('play-pause-icon');
+            const playPauseText = document.getElementById('play-pause-text');
+            const btnReset = document.getElementById('btn-reset');
+            const simStatusBadge = document.getElementById('sim-status-badge');
+
+            const intensitySlider = document.getElementById('intensity-slider');
+            const intensityValDisplay = document.getElementById('intensity-val-display');
+            const presetBtns = document.querySelectorAll('.preset-btn');
+
+            const btnTriggerSprint = document.getElementById('btn-trigger-sprint');
+            const btnStopRecover = document.getElementById('btn-stop-recover');
+            const sprintStagePill = document.getElementById('sprint-stage-pill');
+
+            // Chart Containers & Badges
+            const concentrationsGrid = document.getElementById('concentrations-grid');
+            const cardLactate = document.getElementById('card-lactate');
+            const legendEpocZone = document.getElementById('legend-epoc-zone');
+            const badgeHr = document.getElementById('badge-hr');
+            const badgeBr = document.getElementById('badge-br');
+            const badgeLactate = document.getElementById('badge-lactate');
+
+            // Vitals DOM
+            const runnerSpeedLabel = document.getElementById('runner-speed-label');
+            const vitalHr = document.getElementById('vital-hr');
+            const heartPulseDot = document.getElementById('heart-pulse-dot');
+            const vitalBr = document.getElementById('vital-br');
+            const tidalBar = document.getElementById('tidal-bar');
+            const vitalTidalVol = document.getElementById('vital-tidal-vol');
+            const atpSplitLabel = document.getElementById('atp-split-label');
+            const barAerobic = document.getElementById('bar-aerobic');
+            const barAnaerobic = document.getElementById('bar-anaerobic');
+
+            // Chart Badges
+            const badgeO2 = document.getElementById('badge-o2');
+            const badgeCo2 = document.getElementById('badge-co2');
+            const badgeGlu = document.getElementById('badge-glu');
+
+            // Canvases
+            const runnerCanvas = document.getElementById('runner-canvas');
+            const runnerCtx = runnerCanvas.getContext('2d');
+            const ecgCanvas = document.getElementById('ecg-canvas');
+            const ecgCtx = ecgCanvas.getContext('2d');
+
+            const chartHr = document.getElementById('chart-hr');
+            const ctxHr = chartHr.getContext('2d');
+            const chartBr = document.getElementById('chart-br');
+            const ctxBr = chartBr.getContext('2d');
+            const chartO2 = document.getElementById('chart-o2');
+            const ctxO2 = chartO2.getContext('2d');
+            const chartCo2 = document.getElementById('chart-co2');
+            const ctxCo2 = chartCo2.getContext('2d');
+            const chartGlucose = document.getElementById('chart-glucose');
+            const ctxGlucose = chartGlucose.getContext('2d');
+            const chartLactate = document.getElementById('chart-lactate');
+            const ctxLactate = chartLactate.getContext('2d');
+
+            // --- Responsive Canvas Sizing ---
+            function resizeCanvases() {
+                const canvases = [runnerCanvas, ecgCanvas, chartHr, chartBr, chartO2, chartCo2, chartGlucose, chartLactate];
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvases.forEach(c => {
+                    const rect = c.parentElement.getBoundingClientRect();
+                    if (rect.width > 0 && rect.height > 0) {
+                        c.width = rect.width * dpr;
+                        c.height = rect.height * dpr;
+                        const ctx = c.getContext('2d');
+                        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    }
+                });
+            }
+            window.addEventListener('resize', resizeCanvases);
+
+            // --- Mode Switching ---
+            function setMode(newMode) {
+                state.mode = newMode;
+                resetSimulationState();
+
+                if (newMode === 'aerobic') {
+                    tabAerobic.className = 'px-4 sm:px-5 py-2 rounded-lg text-sm sm:text-base lg:text-lg font-extrabold transition-colors bg-sky-500 text-slate-950 shadow';
+                    tabAnaerobic.className = 'px-4 sm:px-5 py-2 rounded-lg text-sm sm:text-base lg:text-lg font-extrabold transition-colors text-slate-300 hover:text-white';
+                    controlsMode1.classList.remove('hidden');
+                    controlsMode2.classList.add('hidden');
+
+                    legendEpocZone.classList.add('hidden');
+                    legendEpocZone.classList.remove('flex');
+                    cardLactate.classList.add('hidden');
+                    concentrationsGrid.className = 'grid grid-cols-3 gap-3 flex-1 min-h-0';
+                } else {
+                    tabAnaerobic.className = 'px-4 sm:px-5 py-2 rounded-lg text-sm sm:text-base lg:text-lg font-extrabold transition-colors bg-amber-500 text-slate-950 shadow';
+                    tabAerobic.className = 'px-4 sm:px-5 py-2 rounded-lg text-sm sm:text-base lg:text-lg font-extrabold transition-colors text-slate-300 hover:text-white';
+                    controlsMode1.classList.add('hidden');
+                    controlsMode2.classList.remove('hidden');
+
+                    legendEpocZone.classList.remove('hidden');
+                    legendEpocZone.classList.add('flex');
+                    cardLactate.classList.remove('hidden');
+                    concentrationsGrid.className = 'grid grid-cols-2 grid-rows-2 gap-3 flex-1 min-h-0';
+                }
+                resizeCanvases();
+                updateDOMReadouts(1, 0);
+            }
+
+            tabAerobic.addEventListener('click', () => setMode('aerobic'));
+            tabAnaerobic.addEventListener('click', () => setMode('anaerobic'));
+
+            // --- Playback & Reset Controls ---
+            function setPaused(shouldPause) {
+                state.paused = shouldPause;
+                if (state.paused) {
+                    btnPlayPause.className = 'flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-extrabold text-base lg:text-lg bg-amber-500 hover:bg-amber-400 text-slate-950 shadow transition-colors w-[158px]';
+                    playPauseIcon.textContent = '▶';
+                    playPauseText.textContent = 'Resume';
+                    simStatusBadge.textContent = '❚❚ PAUSED';
+                    simStatusBadge.className = 'w-[132px] text-center px-3 py-2 rounded-xl text-sm font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                } else {
+                    btnPlayPause.className = 'flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-extrabold text-base lg:text-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow transition-colors w-[158px]';
+                    playPauseIcon.textContent = '⏸';
+                    playPauseText.textContent = 'Pause';
+                    simStatusBadge.textContent = '● LIVE';
+                    simStatusBadge.className = 'w-[132px] text-center px-3 py-2 rounded-xl text-sm font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                }
+            }
+
+            btnPlayPause.addEventListener('click', () => setPaused(!state.paused));
+
+            function resetSimulationState() {
+                state.targetIntensity = 0;
+                state.currentIntensity = 0;
+                state.heartRate = 65;
+                state.breathingRate = 14;
+                state.tidalVolume = 0.50;
+                state.o2Sat = 98.2;
+                state.co2Level = 40.0;
+                state.glucose = 5.4;
+                state.lactate = 1.0;
+                state.oxygenDebt = 0.0;
+                state.epocActive = false;
+                state.sprintSequenceActive = false;
+                state.sprintTimer = 0;
+                state.sweatDrops = [];
+                state.dancePhase = 0;
+
+                intensitySlider.value = 0;
+                updateIntensityLabel();
+
+                state.history.hr = new Array(state.historyMax).fill(65);
+                state.history.br = new Array(state.historyMax).fill(14);
+                state.history.o2 = new Array(state.historyMax).fill(98.2);
+                state.history.co2 = new Array(state.historyMax).fill(40.0);
+                state.history.glucose = new Array(state.historyMax).fill(5.4);
+                state.history.lactate = new Array(state.historyMax).fill(1.0);
+                state.history.epocZone = new Array(state.historyMax).fill(false);
+
+                setPaused(false);
+                updateDOMReadouts(1, 0);
+            }
+
+            btnReset.addEventListener('click', resetSimulationState);
+
+            // --- Mode 1 Slider & Presets ---
+            function updateIntensityLabel() {
+                const v = Math.round(state.targetIntensity);
+                let label = 'Still';
+                if (v > 0 && v <= 35) label = 'Sway';
+                else if (v > 35 && v <= 70) label = 'Groove';
+                else if (v > 70 && v < 95) label = 'High Energy';
+                else if (v >= 95) label = 'Wild Max';
+                intensityValDisplay.textContent = `${v}% (${label})`;
+            }
+
+            intensitySlider.addEventListener('input', (e) => {
+                state.targetIntensity = parseFloat(e.target.value);
+                updateIntensityLabel();
+            });
+
+            presetBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const val = parseFloat(btn.getAttribute('data-preset'));
+                    state.targetIntensity = val;
+                    intensitySlider.value = val;
+                    updateIntensityLabel();
+                });
+            });
+
+            // --- Mode 2 Anaerobic Burst Controls ---
+            btnTriggerSprint.addEventListener('click', () => {
+                state.sprintSequenceActive = true;
+                state.sprintTimer = 0;
+                state.targetIntensity = 100;
+                if (state.paused) setPaused(false);
+            });
+
+            btnStopRecover.addEventListener('click', () => {
+                state.sprintSequenceActive = false;
+                state.targetIntensity = 0;
+                if (state.paused) setPaused(false);
+            });
+
+            // --- Physiological Step Update ---
+            function stepPhysiology(dt) {
+                state.time += dt;
+
+                // Mode 2 automated 12-second max dance burst then automatic stop into recovery
+                if (state.mode === 'anaerobic' && state.sprintSequenceActive) {
+                    state.sprintTimer += dt;
+                    if (state.sprintTimer < 12.0) {
+                        state.targetIntensity = 100;
+                    } else {
+                        state.sprintSequenceActive = false;
+                        state.targetIntensity = 0;
+                    }
+                }
+
+                // Smooth mechanical muscle demand response
+                const intensityRate = state.targetIntensity > state.currentIntensity ? 2.8 : 2.2;
+                state.currentIntensity += (state.targetIntensity - state.currentIntensity) * Math.min(1, dt * intensityRate);
+                const intensityNorm = state.currentIntensity / 100;
+
+                // Aerobic vs Anaerobic respiration split
+                let anaerobicFraction = 0;
+                if (state.mode === 'anaerobic') {
+                    const anaerobicThreshold = 0.65;
+                    if (intensityNorm > anaerobicThreshold) {
+                        anaerobicFraction = Math.min(0.85, ((intensityNorm - anaerobicThreshold) / (1 - anaerobicThreshold)) * 0.85);
+                    }
+                }
+                const aerobicFraction = 1 - anaerobicFraction;
+
+                // Oxygen Debt & Lactic Acid Dynamics (Mode 2)
+                if (state.mode === 'anaerobic') {
+                    if (anaerobicFraction > 0.05) {
+                        state.lactate = Math.min(16.5, state.lactate + anaerobicFraction * 1.35 * dt);
+                        state.oxygenDebt = Math.min(8.0, state.oxygenDebt + anaerobicFraction * 0.75 * dt);
+                    } else {
+                        if (state.oxygenDebt > 0.05) {
+                            state.oxygenDebt = Math.max(0, state.oxygenDebt - 0.32 * dt);
+                        }
+                        if (state.lactate > 1.0) {
+                            state.lactate = Math.max(1.0, state.lactate - 0.55 * dt);
+                        }
+                    }
+                    state.epocActive = (state.currentIntensity < 10) && (state.oxygenDebt > 0.25 || state.lactate > 1.6);
+                } else {
+                    state.lactate = 1.0;
+                    state.oxygenDebt = 0;
+                    state.epocActive = false;
+                }
+
+                // Target Heart Rate & Breathing Rate
+                const epocDrive = state.mode === 'anaerobic'
+                    ? Math.min(1.0, (state.oxygenDebt / 5.5) + ((state.lactate - 1.0) / 14.0))
+                    : 0;
+                const effectiveMetabolicDrive = Math.max(intensityNorm, epocDrive * 0.78);
+
+                const targetHR = 65 + effectiveMetabolicDrive * 125;
+                const targetBR = 14 + effectiveMetabolicDrive * 34;
+                const targetTidal = 0.50 + effectiveMetabolicDrive * 2.1;
+
+                const cardioLag = effectiveMetabolicDrive > (state.heartRate - 65) / 125 ? 0.55 : 0.28;
+                state.heartRate += (targetHR - state.heartRate) * Math.min(1, dt * cardioLag);
+                state.breathingRate += (targetBR - state.breathingRate) * Math.min(1, dt * (cardioLag * 1.15));
+                state.tidalVolume += (targetTidal - state.tidalVolume) * Math.min(1, dt * 0.7);
+
+                // Blood Concentrations:
+                // O2 drops markedly as muscle consumption outpaces O2 delivery at high intensity,
+                // visually showing why the body must switch to anaerobic respiration!
+                const o2DemandDrop = Math.pow(intensityNorm, 1.35) * 14.5 + (anaerobicFraction * 5.5);
+                const targetO2 = Math.max(76.0, 98.3 - o2DemandDrop);
+                state.o2Sat += (targetO2 - state.o2Sat) * Math.min(1, dt * 0.85);
+
+                const targetCO2 = 40.0 + (intensityNorm * 13.5) + (anaerobicFraction * 8.0) + (epocDrive * 3.5);
+                state.co2Level += (targetCO2 - state.co2Level) * Math.min(1, dt * 0.65);
+
+                const targetGlucose = 5.4 - (intensityNorm * 1.1) - (anaerobicFraction * 0.75);
+                state.glucose += (targetGlucose - state.glucose) * Math.min(1, dt * 0.35);
+
+                // Dance Beat & Rhythm Oscillators
+                const danceFreq = intensityNorm > 0.02 ? (0.85 + Math.pow(intensityNorm, 0.85) * 2.35) : 0;
+                state.dancePhase += danceFreq * Math.PI * 2 * dt;
+
+                state.breathPhase += (state.breathingRate / 60) * Math.PI * 2 * dt;
+                state.heartPhase += (state.heartRate / 60) * Math.PI * 2 * dt;
+
+                // Sweat Particles at High Intensity
+                if (intensityNorm > 0.55 && Math.random() < intensityNorm * 0.35) {
+                    state.sweatDrops.push({
+                        x: (Math.random() - 0.5) * 18,
+                        y: -14 + Math.random() * 12,
+                        vx: -18 - Math.random() * 25,
+                        vy: -12 + Math.random() * 22,
+                        life: 1.0
+                    });
+                }
+                state.sweatDrops.forEach(drop => {
+                    drop.x += drop.vx * dt;
+                    drop.y += drop.vy * dt;
+                    drop.vy += 45 * dt;
+                    drop.life -= dt * 1.4;
+                });
+                state.sweatDrops = state.sweatDrops.filter(d => d.life > 0);
+
+                // ECG Waveform Sample
+                const beatMod = (state.heartPhase % (Math.PI * 2)) / (Math.PI * 2);
+                let ecgVal = 0;
+                if (beatMod > 0.12 && beatMod < 0.20) {
+                    ecgVal = Math.sin(((beatMod - 0.12) / 0.08) * Math.PI) * 0.22;
+                } else if (beatMod >= 0.28 && beatMod < 0.31) {
+                    ecgVal = -0.25;
+                } else if (beatMod >= 0.31 && beatMod < 0.36) {
+                    ecgVal = Math.sin(((beatMod - 0.31) / 0.05) * Math.PI) * 1.0;
+                } else if (beatMod >= 0.36 && beatMod < 0.40) {
+                    ecgVal = -0.35;
+                } else if (beatMod >= 0.52 && beatMod < 0.68) {
+                    ecgVal = Math.sin(((beatMod - 0.52) / 0.16) * Math.PI) * 0.32;
+                }
+                state.ecgHistory.push(ecgVal);
+                state.ecgHistory.shift();
+
+                updateDOMReadouts(aerobicFraction, anaerobicFraction);
+            }
+
+            // --- Record Graph History ---
+            function recordHistorySample() {
+                const h = state.history;
+                h.hr.push(state.heartRate);
+                h.br.push(state.breathingRate);
+                h.o2.push(state.o2Sat);
+                h.co2.push(state.co2Level);
+                h.glucose.push(state.glucose);
+                h.lactate.push(state.lactate);
+                h.epocZone.push(state.mode === 'anaerobic' && state.epocActive);
+
+                if (h.hr.length > state.historyMax) {
+                    h.hr.shift();
+                    h.br.shift();
+                    h.o2.shift();
+                    h.co2.shift();
+                    h.glucose.shift();
+                    h.lactate.shift();
+                    h.epocZone.shift();
+                }
+            }
+
+            // --- Fixed-Width DOM Readout Updates (Zero Layout Shift) ---
+            function updateDOMReadouts(aerobicFraction, anaerobicFraction) {
+                const hrInt = Math.round(state.heartRate);
+                const brInt = Math.round(state.breathingRate);
+                const o2Str = state.o2Sat.toFixed(1) + '%';
+                const co2Str = Math.round(state.co2Level) + ' mmHg';
+                const gluStr = state.glucose.toFixed(1) + ' mmol';
+                const lacStr = state.lactate.toFixed(1) + ' mmol';
+
+                vitalHr.textContent = hrInt;
+                vitalBr.textContent = brInt;
+                vitalTidalVol.textContent = state.tidalVolume.toFixed(2) + ' L/br';
+
+                badgeHr.textContent = `${hrInt} BPM`;
+                badgeBr.textContent = `${brInt} br/min`;
+                badgeO2.textContent = o2Str;
+                badgeCo2.textContent = co2Str;
+                badgeGlu.textContent = gluStr;
+                badgeLactate.textContent = lacStr;
+
+                const pct = Math.round(state.currentIntensity);
+                if (state.epocActive) {
+                    runnerSpeedLabel.textContent = `EPOC (${hrInt} BPM)`;
+                } else if (pct < 5) {
+                    runnerSpeedLabel.textContent = `Still (${hrInt} BPM)`;
+                } else if (pct < 38) {
+                    runnerSpeedLabel.textContent = `Sway (${hrInt} BPM)`;
+                } else if (pct < 72) {
+                    runnerSpeedLabel.textContent = `Groove (${hrInt} BPM)`;
+                } else {
+                    runnerSpeedLabel.textContent = `Wild (${hrInt} BPM)`;
+                }
+
+                // Tidal volume bar & heart pulse indicator
+                const tidalPct = Math.min(100, Math.max(10, ((state.tidalVolume - 0.5) / 2.1) * 100));
+                tidalBar.style.width = `${tidalPct}%`;
+
+                const beatScale = 1 + Math.max(0, Math.sin(state.heartPhase)) * 0.35;
+                heartPulseDot.style.transform = `scale(${beatScale.toFixed(2)})`;
+
+                // Aerobic vs Anaerobic split bar
+                const aeroPct = Math.round(aerobicFraction * 100);
+                const anaeroPct = 100 - aeroPct;
+                barAerobic.style.width = `${aeroPct}%`;
+                barAnaerobic.style.width = `${anaeroPct}%`;
+
+                if (anaeroPct > 0) {
+                    atpSplitLabel.textContent = `${aeroPct}% Aero / ${anaeroPct}% Anaero`;
+                    atpSplitLabel.className = 'mono text-sm lg:text-base font-extrabold text-amber-400 truncate';
+                } else {
+                    atpSplitLabel.textContent = '100% Aerobic';
+                    atpSplitLabel.className = 'mono text-sm lg:text-base font-extrabold text-emerald-400 truncate';
+                }
+
+                // Mode 2 stage indicator
+                if (state.mode === 'anaerobic') {
+                    if (state.sprintSequenceActive) {
+                        const rem = Math.max(0, (12.0 - state.sprintTimer)).toFixed(1);
+                        sprintStagePill.textContent = `Phase 2: Max Burst (${rem}s left)`;
+                        sprintStagePill.className = 'w-[335px] text-center px-3.5 py-1.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 text-sm lg:text-base font-extrabold truncate';
+                    } else if (state.epocActive) {
+                        sprintStagePill.textContent = `Phase 3: O₂ Debt (${state.oxygenDebt.toFixed(1)}L left)`;
+                        sprintStagePill.className = 'w-[335px] text-center px-3.5 py-1.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-sm lg:text-base font-extrabold truncate';
+                    } else if (state.currentIntensity > 20) {
+                        sprintStagePill.textContent = 'Phase 2: High Intensity Burst';
+                        sprintStagePill.className = 'w-[335px] text-center px-3.5 py-1.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-sm lg:text-base font-extrabold truncate';
+                    } else {
+                        sprintStagePill.textContent = 'Phase 1: Resting Baseline';
+                        sprintStagePill.className = 'w-[335px] text-center px-3.5 py-1.5 rounded-full bg-slate-800 text-sky-300 border border-slate-600 text-sm lg:text-base font-extrabold truncate';
+                    }
+                }
+            }
+
+            // --- Drawing: Front-Facing Dancer with Escalating Dance Moves ---
+            function drawDancerScene() {
+                const w = runnerCanvas.parentElement.clientWidth;
+                const h = runnerCanvas.parentElement.clientHeight;
+                if (w === 0 || h === 0) return;
+
+                runnerCtx.clearRect(0, 0, w, h);
+
+                const intensityNorm = state.currentIntensity / 100;
+                const p = state.dancePhase;
+                const s1 = Math.sin(p);
+                const c1 = Math.cos(p);
+                const s2 = Math.sin(p * 2);
+                const absS1 = Math.abs(s1);
+
+                // Floor & Spotlight Stage
+                const floorY = h * 0.84;
+                const floorGrad = runnerCtx.createLinearGradient(0, floorY - 12, 0, h);
+                floorGrad.addColorStop(0, '#1e293b');
+                floorGrad.addColorStop(1, '#090d16');
+                runnerCtx.fillStyle = floorGrad;
+                runnerCtx.fillRect(0, floorY, w, h - floorY);
+
+                // Stage glow scales with dance intensity
+                const glowRadius = Math.max(70, Math.min(w, h) * (0.28 + intensityNorm * 0.18));
+                const stageGlow = runnerCtx.createRadialGradient(w * 0.5, floorY, 6, w * 0.5, floorY, glowRadius);
+                const glowAlpha = 0.14 + intensityNorm * 0.28;
+                stageGlow.addColorStop(0, intensityNorm > 0.7 ? `rgba(244, 63, 94, ${glowAlpha})` : `rgba(56, 189, 248, ${glowAlpha})`);
+                stageGlow.addColorStop(1, 'rgba(15, 23, 42, 0)');
+                runnerCtx.fillStyle = stageGlow;
+                runnerCtx.fillRect(0, floorY - 40, w, 60);
+
+                // Stage floor line & beat markers
+                runnerCtx.strokeStyle = intensityNorm > 0.7 ? 'rgba(251, 113, 133, 0.55)' : 'rgba(148, 163, 184, 0.35)';
+                runnerCtx.lineWidth = 2.5;
+                runnerCtx.beginPath();
+                runnerCtx.moveTo(w * 0.12, floorY);
+                runnerCtx.lineTo(w * 0.88, floorY);
+                runnerCtx.stroke();
+
+                // Scale dancer comfortably inside canvas
+                const scale = Math.max(0.72, Math.min(w / 460, h / 370, 1.35));
+
+                // Escalating Dance Kinematics (Front-Facing)
+                // 0%: Still breathing & gentle micro-sway
+                // Low (0-35%): Rhythmic side-to-side sway & head bob
+                // Mid (35-70%): Hip groove, knee bounces & raised groove arms
+                // High (70-100%): Jump hops, wide squat/kick moves & wild windmill/star arms
+                const hopLift = intensityNorm > 0.45
+                    ? Math.pow(Math.max(0, s2), 1.4) * ((intensityNorm - 0.45) / 0.55) * 34 * scale
+                    : absS1 * intensityNorm * 8 * scale;
+
+                const hipX = w * 0.5 + s1 * (6 + intensityNorm * 34) * scale;
+                const hipY = floorY - (86 * scale) - hopLift + c1 * intensityNorm * 10 * scale;
+
+                const torsoLeanAngle = s1 * (0.04 + intensityNorm * 0.24);
+                const torsoLen = 58 * scale;
+
+                // Shoulder center in world space
+                const shoulderX = hipX + Math.sin(torsoLeanAngle) * torsoLen;
+                const shoulderY = hipY - Math.cos(torsoLeanAngle) * torsoLen;
+
+                // Head position with energetic nod/tilt
+                const headTilt = c1 * (0.05 + intensityNorm * 0.32);
+                const headX = shoulderX + Math.sin(torsoLeanAngle * 0.7) * (24 * scale);
+                const headY = shoulderY - Math.cos(torsoLeanAngle * 0.7) * (24 * scale) - absS1 * intensityNorm * 5 * scale;
+                const headR = 17 * scale;
+
+                // Colors & Tab-2-only muscle lactate tint
+                const skinColor = '#f1c29b';
+                const hairColor = '#1e293b';
+                const singletColor = '#0284c7';
+                const shortsColor = '#1e293b';
+                const shoeColor = '#f8fafc';
+                const shoeAccent = '#f43f5e';
+
+                const lactateGlow = state.mode === 'anaerobic' ? Math.min(1, Math.max(0, (state.lactate - 1.5) / 11)) : 0;
+
+                // Helper to draw a tapered limb segment with joint cap
+                function drawLimb(x1, y1, x2, y2, w1, w2, fill) {
+                    const angle = Math.atan2(y2 - y1, x2 - x1);
+                    const len = Math.hypot(x2 - x1, y2 - y1);
+                    runnerCtx.save();
+                    runnerCtx.translate(x1, y1);
+                    runnerCtx.rotate(angle);
+                    runnerCtx.fillStyle = fill;
+                    runnerCtx.beginPath();
+                    runnerCtx.moveTo(0, -w1 * 0.5);
+                    runnerCtx.lineTo(len, -w2 * 0.5);
+                    runnerCtx.arc(len, 0, w2 * 0.5, -Math.PI / 2, Math.PI / 2);
+                    runnerCtx.lineTo(0, w1 * 0.5);
+                    runnerCtx.arc(0, 0, w1 * 0.5, Math.PI / 2, -Math.PI / 2);
+                    runnerCtx.closePath();
+                    runnerCtx.fill();
+                    runnerCtx.restore();
+                }
+
+                // Helper to draw front-facing shoe planted or kicked in air
+                function drawShoe(footX, footY, angleRad) {
+                    runnerCtx.save();
+                    runnerCtx.translate(footX, footY);
+                    runnerCtx.rotate(angleRad);
+                    runnerCtx.fillStyle = shoeColor;
+                    runnerCtx.beginPath();
+                    runnerCtx.roundRect(-12 * scale, -4 * scale, 24 * scale, 9 * scale, 4 * scale);
+                    runnerCtx.fill();
+                    runnerCtx.fillStyle = shoeAccent;
+                    runnerCtx.fillRect(-10 * scale, 2 * scale, 20 * scale, 3 * scale);
+                    runnerCtx.restore();
+                }
+
+                // --- Legs (Front-Facing: Left & Right) ---
+                // Left leg (viewer's left) & Right leg (viewer's right)
+                const hipSpread = 12 * scale;
+                const leftHipX = hipX - hipSpread;
+                const rightHipX = hipX + hipSpread;
+
+                // Dance leg motion: side step, squat bounce, and wild high kicks when intensity > 65%
+                const wildKickFactor = intensityNorm > 0.65 ? (intensityNorm - 0.65) / 0.35 : 0;
+                const leftKickUp = Math.max(0, s1) * wildKickFactor * 36 * scale;
+                const rightKickUp = Math.max(0, -s1) * wildKickFactor * 36 * scale;
+
+                const sideStepX = s1 * (4 + intensityNorm * 26) * scale;
+                const squatBend = (1 + c1) * 0.5 * intensityNorm * 14 * scale;
+
+                // Left foot target
+                let lFootX = leftHipX - (6 + intensityNorm * 16) * scale + sideStepX * 0.6;
+                let lFootY = Math.min(floorY - 3 * scale, floorY - hopLift * 0.55 - leftKickUp + squatBend * 0.3);
+                // Left knee bends outward & upward during groove/kick
+                const lKneeX = (leftHipX + lFootX) * 0.5 - (6 + intensityNorm * 14 + wildKickFactor * 12) * scale;
+                const lKneeY = (hipY + lFootY) * 0.5 - (4 + squatBend + leftKickUp * 0.45) * scale;
+
+                // Right foot target
+                let rFootX = rightHipX + (6 + intensityNorm * 16) * scale + sideStepX * 0.6;
+                let rFootY = Math.min(floorY - 3 * scale, floorY - hopLift * 0.55 - rightKickUp + squatBend * 0.3);
+                const rKneeX = (rightHipX + rFootX) * 0.5 + (6 + intensityNorm * 14 + wildKickFactor * 12) * scale;
+                const rKneeY = (hipY + rFootY) * 0.5 - (4 + squatBend + rightKickUp * 0.45) * scale;
+
+                const legColor = lactateGlow > 0.05
+                    ? `rgb(${Math.round(241 + lactateGlow * 14)}, ${Math.round(194 - lactateGlow * 120)}, ${Math.round(155 - lactateGlow * 95)})`
+                    : skinColor;
+
+                // Draw Thighs & Calves
+                drawLimb(leftHipX, hipY, lKneeX, lKneeY, 12 * scale, 10 * scale, legColor);
+                drawLimb(lKneeX, lKneeY, lFootX, lFootY, 10 * scale, 7.5 * scale, legColor);
+                drawShoe(lFootX, lFootY, leftKickUp > 4 ? -0.25 : s1 * 0.12);
+
+                drawLimb(rightHipX, hipY, rKneeX, rKneeY, 12 * scale, 10 * scale, legColor);
+                drawLimb(rKneeX, rKneeY, rFootX, rFootY, 10 * scale, 7.5 * scale, legColor);
+                drawShoe(rFootX, rFootY, rightKickUp > 4 ? 0.25 : -s1 * 0.12);
+
+                // --- Shorts & Torso (Front-Facing) ---
+                runnerCtx.save();
+                runnerCtx.translate(hipX, hipY);
+                runnerCtx.rotate(torsoLeanAngle);
+
+                // Shorts
+                runnerCtx.fillStyle = shortsColor;
+                runnerCtx.beginPath();
+                runnerCtx.roundRect(-18 * scale, -4 * scale, 36 * scale, 22 * scale, 6 * scale);
+                runnerCtx.fill();
+
+                // Torso / Athletic Singlet
+                runnerCtx.fillStyle = singletColor;
+                runnerCtx.beginPath();
+                runnerCtx.roundRect(-19 * scale, -torsoLen, 38 * scale, torsoLen + 2 * scale, 10 * scale);
+                runnerCtx.fill();
+
+                // Chest stripe
+                runnerCtx.fillStyle = '#38bdf8';
+                runnerCtx.fillRect(-15 * scale, -torsoLen + 11 * scale, 30 * scale, 4 * scale);
+
+                // --- Internal Anatomy Overlay: Bilateral Lungs & Pulsing Heart ---
+                const lungBreath = Math.sin(state.breathPhase);
+                const lungScaleX = 1 + lungBreath * (0.08 + intensityNorm * 0.16);
+                const lungScaleY = 1 + lungBreath * (0.06 + intensityNorm * 0.14);
+
+                // Left & Right Lungs
+                runnerCtx.save();
+                runnerCtx.translate(0, -torsoLen * 0.66);
+                runnerCtx.scale(lungScaleX, lungScaleY);
+                runnerCtx.fillStyle = 'rgba(165, 243, 252, 0.34)';
+                runnerCtx.strokeStyle = '#67e8f9';
+                runnerCtx.lineWidth = 1.6;
+
+                // Left lung lobe
+                runnerCtx.beginPath();
+                runnerCtx.ellipse(-8.5 * scale, 0, 6.5 * scale, 11 * scale, 0.12, 0, Math.PI * 2);
+                runnerCtx.fill();
+                runnerCtx.stroke();
+
+                // Right lung lobe
+                runnerCtx.beginPath();
+                runnerCtx.ellipse(8.5 * scale, 0, 6.5 * scale, 11 * scale, -0.12, 0, Math.PI * 2);
+                runnerCtx.fill();
+                runnerCtx.stroke();
+                runnerCtx.restore();
+
+                // Heart (slightly left-of-center on anatomical chest, pulsing with heartPhase)
+                const heartBeat = 1 + Math.max(0, Math.sin(state.heartPhase)) * (0.16 + intensityNorm * 0.24);
+                runnerCtx.save();
+                runnerCtx.translate(3 * scale, -torsoLen * 0.56);
+                runnerCtx.scale(heartBeat, heartBeat);
+                runnerCtx.fillStyle = '#f43f5e';
+                runnerCtx.beginPath();
+                const hs = 6.2 * scale;
+                runnerCtx.moveTo(0, hs * 0.85);
+                runnerCtx.bezierCurveTo(-hs * 1.3, -hs * 0.1, -hs * 0.7, -hs * 1.1, 0, -hs * 0.35);
+                runnerCtx.bezierCurveTo(hs * 0.7, -hs * 1.1, hs * 1.3, -hs * 0.1, 0, hs * 0.85);
+                runnerCtx.fill();
+                runnerCtx.restore();
+
+                runnerCtx.restore(); // End torso transform
+
+                // --- Expressive Front-Facing Dance Arms ---
+                // Arms transition from relaxed sides -> rhythmic groove -> wild overhead/windmill dance poses
+                const leftShoulderX = shoulderX - Math.cos(torsoLeanAngle) * (17 * scale);
+                const leftShoulderY = shoulderY - Math.sin(torsoLeanAngle) * (17 * scale);
+                const rightShoulderX = shoulderX + Math.cos(torsoLeanAngle) * (17 * scale);
+                const rightShoulderY = shoulderY + Math.sin(torsoLeanAngle) * (17 * scale);
+
+                // Left arm angle (0 = straight down, positive = raised/outward)
+                const lArmBaseAngle = 0.22 + intensityNorm * 1.85 + Math.sin(p) * (0.25 + intensityNorm * 1.15);
+                const lElbowAngle = lArmBaseAngle - (0.55 + intensityNorm * 0.75) * (0.5 + 0.5 * Math.cos(p * 2));
+                const lUpperLen = 25 * scale;
+                const lForeLen = 23 * scale;
+
+                const lElbowX = leftShoulderX - Math.sin(lArmBaseAngle) * lUpperLen;
+                const lElbowY = leftShoulderY + Math.cos(lArmBaseAngle) * lUpperLen;
+                const lHandX = lElbowX - Math.sin(lElbowAngle) * lForeLen;
+                const lHandY = lElbowY + Math.cos(lElbowAngle) * lForeLen;
+
+                // Right arm angle (counter-phase for lively groove & wild windmill)
+                const rArmBaseAngle = 0.22 + intensityNorm * 1.85 - Math.sin(p) * (0.25 + intensityNorm * 1.15);
+                const rElbowAngle = rArmBaseAngle - (0.55 + intensityNorm * 0.75) * (0.5 + 0.5 * Math.sin(p * 2));
+
+                const rElbowX = rightShoulderX + Math.sin(rArmBaseAngle) * lUpperLen;
+                const rElbowY = rightShoulderY + Math.cos(rArmBaseAngle) * lUpperLen;
+                const rHandX = rElbowX + Math.sin(rElbowAngle) * lForeLen;
+                const rHandY = rElbowY + Math.cos(rElbowAngle) * lForeLen;
+
+                drawLimb(leftShoulderX, leftShoulderY, lElbowX, lElbowY, 8 * scale, 6.8 * scale, skinColor);
+                drawLimb(lElbowX, lElbowY, lHandX, lHandY, 6.8 * scale, 5.5 * scale, skinColor);
+
+                drawLimb(rightShoulderX, rightShoulderY, rElbowX, rElbowY, 8 * scale, 6.8 * scale, skinColor);
+                drawLimb(rElbowX, rElbowY, rHandX, rHandY, 6.8 * scale, 5.5 * scale, skinColor);
+
+                // --- Front-Facing Head, Hair, Eyes & Breathing Mouth ---
+                runnerCtx.save();
+                runnerCtx.translate(headX, headY);
+                runnerCtx.rotate(headTilt);
+
+                // Hair cap
+                runnerCtx.fillStyle = hairColor;
+                runnerCtx.beginPath();
+                runnerCtx.arc(0, -2 * scale, headR + 1.5 * scale, Math.PI * 0.92, Math.PI * 2.08);
+                runnerCtx.fill();
+
+                // Face
+                runnerCtx.fillStyle = skinColor;
+                runnerCtx.beginPath();
+                runnerCtx.arc(0, 1 * scale, headR, 0, Math.PI * 2);
+                runnerCtx.fill();
+
+                // Eyes (wink/squint when dancing hard!)
+                const eyeSquint = intensityNorm > 0.75 && Math.abs(Math.sin(p * 3)) > 0.7;
+                runnerCtx.fillStyle = '#0f172a';
+                if (eyeSquint) {
+                    runnerCtx.lineWidth = 2 * scale;
+                    runnerCtx.beginPath();
+                    runnerCtx.moveTo(-8 * scale, -1 * scale);
+                    runnerCtx.lineTo(-3 * scale, -1 * scale);
+                    runnerCtx.moveTo(3 * scale, -1 * scale);
+                    runnerCtx.lineTo(8 * scale, -1 * scale);
+                    runnerCtx.stroke();
+                } else {
+                    runnerCtx.beginPath();
+                    runnerCtx.arc(-5.5 * scale, -1 * scale, 2.3 * scale, 0, Math.PI * 2);
+                    runnerCtx.arc(5.5 * scale, -1 * scale, 2.3 * scale, 0, Math.PI * 2);
+                    runnerCtx.fill();
+                }
+
+                // Mouth opens wider as breathing rate climbs
+                const breathOpen = Math.max(0, Math.sin(state.breathPhase)) * (0.25 + intensityNorm * 0.75);
+                if (breathOpen > 0.35 || intensityNorm > 0.4) {
+                    runnerCtx.fillStyle = '#7f1d1d';
+                    runnerCtx.beginPath();
+                    runnerCtx.ellipse(0, 7 * scale, (3 + breathOpen * 3.5) * scale, (2 + breathOpen * 4.2) * scale, 0, 0, Math.PI * 2);
+                    runnerCtx.fill();
+                } else {
+                    runnerCtx.strokeStyle = '#7c2d12';
+                    runnerCtx.lineWidth = 2 * scale;
+                    runnerCtx.beginPath();
+                    runnerCtx.arc(0, 6 * scale, 5 * scale, 0.15 * Math.PI, 0.85 * Math.PI);
+                    runnerCtx.stroke();
+                }
+
+                // Sweat droplets flying off during energetic moves
+                state.sweatDrops.forEach(drop => {
+                    runnerCtx.fillStyle = `rgba(125, 211, 252, ${drop.life.toFixed(2)})`;
+                    runnerCtx.beginPath();
+                    runnerCtx.arc(drop.x * scale, drop.y * scale, 3 * scale, 0, Math.PI * 2);
+                    runnerCtx.fill();
+                });
+
+                runnerCtx.restore();
+
+                // --- Crisp Classroom Callouts (Lungs, Heart, & Mode-2-Only Lactic Acid) ---
+                drawCallout(runnerCtx, w * 0.04, h * 0.22, shoulderX - 18 * scale, shoulderY - 6 * scale, 'Lungs (O₂/CO₂)', '#67e8f9');
+                drawCallout(runnerCtx, w * 0.72, h * 0.22, shoulderX + 8 * scale, shoulderY + 10 * scale, 'Heart (Pump)', '#fb7185');
+
+                if (state.mode === 'anaerobic' && state.lactate > 1.8) {
+                    drawCallout(runnerCtx, w * 0.64, h * 0.72, rKneeX + 6 * scale, rKneeY, `Lactate ${state.lactate.toFixed(1)}`, '#fb923c');
+                }
+            }
+
+            function drawCallout(ctx, labelX, labelY, targetX, targetY, text, color) {
+                ctx.save();
+                ctx.font = 'bold 13px Inter, sans-serif';
+                const padX = 8;
+                const boxW = ctx.measureText(text).width + padX * 2;
+                const boxH = 24;
+
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(labelX + boxW * 0.5, labelY + boxH * 0.5);
+                ctx.lineTo(targetX, targetY);
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+                ctx.beginPath();
+                ctx.roundRect(labelX, labelY, boxW, boxH, 6);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = color;
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, labelX + padX, labelY + boxH * 0.5 + 0.5);
+                ctx.restore();
+            }
+
+            // --- Drawing: Mini ECG Trace ---
+            function drawEcgWave() {
+                const w = ecgCanvas.parentElement.clientWidth;
+                const h = ecgCanvas.parentElement.clientHeight;
+                if (w === 0 || h === 0) return;
+
+                ecgCtx.clearRect(0, 0, w, h);
+                ecgCtx.strokeStyle = '#fb7185';
+                ecgCtx.lineWidth = 2;
+                ecgCtx.beginPath();
+
+                const len = state.ecgHistory.length;
+                for (let i = 0; i < len; i++) {
+                    const x = (i / (len - 1)) * w;
+                    const y = h * 0.62 - state.ecgHistory[i] * (h * 0.46);
+                    if (i === 0) ecgCtx.moveTo(x, y);
+                    else ecgCtx.lineTo(x, y);
+                }
+                ecgCtx.stroke();
+            }
+
+            // --- Drawing: Separate Graphs for Each Rate & Blood Concentration ---
+            function drawSingleMetricChart(canvas, ctx, series, minVal, maxVal, strokeColor, unitSuffix, showEpocZone) {
+                const w = canvas.parentElement.clientWidth;
+                const h = canvas.parentElement.clientHeight;
+                if (w === 0 || h === 0) return;
+
+                ctx.clearRect(0, 0, w, h);
+
+                const padLeft = 44;
+                const padRight = 10;
+                const padTop = 10;
+                const padBottom = 20;
+                const plotW = Math.max(10, w - padLeft - padRight);
+                const plotH = Math.max(10, h - padTop - padBottom);
+
+                // Shaded Oxygen Debt (EPOC) recovery zone on Breathing Rate in Mode 2
+                if (showEpocZone && state.history.epocZone.length > 1) {
+                    const epocArr = state.history.epocZone;
+                    const n = epocArr.length;
+                    ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
+                    for (let i = 0; i < n; i++) {
+                        if (epocArr[i]) {
+                            const x1 = padLeft + (i / (n - 1)) * plotW;
+                            const x2 = padLeft + (Math.min(n - 1, i + 1) / (n - 1)) * plotW;
+                            ctx.fillRect(x1, padTop, Math.max(1.5, x2 - x1), plotH);
+                        }
+                    }
+                }
+
+                // Horizontal gridlines & min/mid/max labels
+                ctx.font = 'bold 11px "JetBrains Mono", monospace';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+
+                const ticks = [maxVal, (maxVal + minVal) * 0.5, minVal];
+                ticks.forEach((val, idx) => {
+                    const ratio = idx / 2;
+                    const y = padTop + ratio * plotH;
+
+                    ctx.strokeStyle = 'rgba(51, 65, 85, 0.65)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(padLeft, y);
+                    ctx.lineTo(padLeft + plotW, y);
+                    ctx.stroke();
+
+                    const formatted = Number.isInteger(val) ? `${val}` : val.toFixed(1);
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.fillText(formatted, padLeft - 6, y);
+                });
+
+                // X-axis time label
+                ctx.fillStyle = '#64748b';
+                ctx.font = 'bold 11px Inter, sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText('-20s', padLeft, h - 7);
+                ctx.textAlign = 'right';
+                ctx.fillText('Now', padLeft + plotW, h - 7);
+
+                if (series.length < 2) return;
+
+                const clampY = (v) => {
+                    const clamped = Math.max(minVal, Math.min(maxVal, v));
+                    const norm = (clamped - minVal) / (maxVal - minVal);
+                    return padTop + (1 - norm) * plotH;
+                };
+
+                // Area fill under curve
+                ctx.save();
+                ctx.beginPath();
+                for (let i = 0; i < series.length; i++) {
+                    const x = padLeft + (i / (series.length - 1)) * plotW;
+                    const y = clampY(series[i]);
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.lineTo(padLeft + plotW, padTop + plotH);
+                ctx.lineTo(padLeft, padTop + plotH);
+                ctx.closePath();
+                ctx.globalAlpha = 0.16;
+                ctx.fillStyle = strokeColor;
+                ctx.fill();
+                ctx.restore();
+
+                // Main metric line
+                ctx.strokeStyle = strokeColor;
+                ctx.lineWidth = 2.6;
+                ctx.beginPath();
+                for (let i = 0; i < series.length; i++) {
+                    const x = padLeft + (i / (series.length - 1)) * plotW;
+                    const y = clampY(series[i]);
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+
+                // Latest value dot
+                const lastVal = series[series.length - 1];
+                const lastX = padLeft + plotW;
+                const lastY = clampY(lastVal);
+                ctx.fillStyle = strokeColor;
+                ctx.beginPath();
+                ctx.arc(lastX, lastY, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            function renderAllCharts() {
+                const h = state.history;
+                drawSingleMetricChart(chartHr, ctxHr, h.hr, 55, 200, '#fb7185', 'BPM', false);
+                drawSingleMetricChart(chartBr, ctxBr, h.br, 10, 52, '#38bdf8', 'br/min', state.mode === 'anaerobic');
+                drawSingleMetricChart(chartO2, ctxO2, h.o2, 75, 100, '#2dd4bf', '%', false);
+                drawSingleMetricChart(chartCo2, ctxCo2, h.co2, 35, 68, '#c084fc', 'mmHg', false);
+                drawSingleMetricChart(chartGlucose, ctxGlucose, h.glucose, 3.0, 6.5, '#fbbf24', 'mmol', false);
+
+                if (state.mode === 'anaerobic') {
+                    drawSingleMetricChart(chartLactate, ctxLactate, h.lactate, 0, 17, '#fb923c', 'mmol', false);
+                }
+            }
+
+            // --- Main Animation Loop ---
+            let lastTimestamp = null;
+            let historyAccumulator = 0;
+
+            function gameLoop(timestamp) {
+                if (lastTimestamp === null) lastTimestamp = timestamp;
+                const rawDt = (timestamp - lastTimestamp) / 1000;
+                lastTimestamp = timestamp;
+                const dt = Math.min(rawDt, 0.05);
+
+                try {
+                    if (!state.paused) {
+                        stepPhysiology(dt);
+                        historyAccumulator += dt;
+                        if (historyAccumulator >= 0.1) {
+                            recordHistorySample();
+                            historyAccumulator = 0;
+                        }
+                    }
+
+                    drawDancerScene();
+                    drawEcgWave();
+                    renderAllCharts();
+                } catch (err) {
+                    console.error('Simulation frame error:', err);
+                }
+
+                requestAnimationFrame(gameLoop);
+            }
+
+            window.onload = function () {
+                resetSimulationState();
+                resizeCanvases();
+                requestAnimationFrame(gameLoop);
+            };
+        })();
+    </script>
+</body>
+</html>
