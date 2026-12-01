@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KS3 Particle Explorer: Atoms, Molecules, Compounds & Mixtures</title>
+    <!-- Tailwind CSS for responsive layout & clean styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap');
+
+        :root {
+            --bg-dark: #090d16;
+            --panel-bg: #111827;
+            --panel-border: #1f2937;
+            --accent-blue: #38bdf8;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-dark);
+            color: #f8fafc;
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Custom Range Slider for Classroom Visibility */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 14px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #38bdf8 0%, #34d399 45%, #fbbf24 72%, #ef4444 100%);
+            border: 2px solid #334155;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 4px solid #0f172a;
+            box-shadow: 0 0 12px rgba(255, 255, 255, 0.7);
+            margin-top: -9px;
+            transition: transform 0.1s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        /* Subtle grid pattern for simulation chamber */
+        .chamber-container {
+            background: radial-gradient(circle at center, #131c2e 0%, #070b14 100%);
+            box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.85);
+        }
+
+        /* Smooth transitions for presentation mode */
+        .panel-transition {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Custom scrollbar for builder drawer if needed on smaller displays */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
+
+    <!-- TOP HEADER / CLASSIFICATION BAR -->
+    <header id="topBar" class="panel-transition flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-slate-900/95 border-b border-slate-800 z-20 shrink-0">
+        <!-- App Title -->
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="3"/>
+                    <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)"/>
+                    <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-30 12 12)"/>
+                </svg>
+            </div>
+            <div class="hidden xl:block">
+                <h1 class="text-lg font-extrabold tracking-tight text-white leading-none">KS3 Particle Explorer</h1>
+                <p class="text-xs text-slate-400 font-medium mt-0.5">Matter & Particle Model Display</p>
+            </div>
+        </div>
+
+        <!-- 5 Core Classification Tabs -->
+        <nav class="flex items-center gap-1.5 sm:gap-2 bg-slate-950/80 p-1.5 rounded-2xl border border-slate-800 overflow-x-auto max-w-full">
+            <button onclick="setMode('atoms')" id="tab-atoms" class="mode-tab px-3 sm:px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition-all whitespace-nowrap flex items-center gap-2 bg-sky-500 text-slate-950 shadow-md">
+                <span class="w-3 h-3 rounded-full bg-amber-300 border border-slate-900 inline-block"></span>
+                1. Single Atoms
+            </button>
+            <button onclick="setMode('molecules')" id="tab-molecules" class="mode-tab px-3 sm:px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition-all whitespace-nowrap flex items-center gap-2 text-slate-300 hover:bg-slate-800">
+                <span class="flex items-center -space-x-1"><span class="w-3 h-3 rounded-full bg-sky-400 border border-slate-900"></span><span class="w-3 h-3 rounded-full bg-sky-400 border border-slate-900"></span></span>
+                2. Elemental Molecules
+            </button>
+            <button onclick="setMode('compounds')" id="tab-compounds" class="mode-tab px-3 sm:px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition-all whitespace-nowrap flex items-center gap-2 text-slate-300 hover:bg-slate-800">
+                <span class="flex items-center -space-x-1"><span class="w-2.5 h-2.5 rounded-full bg-white border border-slate-900"></span><span class="w-3.5 h-3.5 rounded-full bg-rose-500 border border-slate-900"></span><span class="w-2.5 h-2.5 rounded-full bg-white border border-slate-900"></span></span>
+                3. Compounds
+            </button>
+            <button onclick="setMode('mixtures')" id="tab-mixtures" class="mode-tab px-3 sm:px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition-all whitespace-nowrap flex items-center gap-2 text-slate-300 hover:bg-slate-800">
+                <span class="flex items-center gap-0.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span></span>
+                4. Mixtures
+            </button>
+            <button onclick="setMode('sandbox')" id="tab-sandbox" class="mode-tab px-3 sm:px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition-all whitespace-nowrap flex items-center gap-2 text-slate-300 hover:bg-slate-800">
+                <span>🧪</span>
+                5. Build Your Own
+            </button>
+        </nav>
+
+        <!-- Classroom Action Buttons (Mystery Mode & Presentation Toggle) -->
+        <div class="flex items-center gap-2">
+            <button onclick="toggleQuizMode()" id="btn-quiz" class="px-3.5 py-2 rounded-xl font-bold text-sm sm:text-base bg-purple-600/20 hover:bg-purple-600/40 text-purple-300 border border-purple-500/40 transition-all flex items-center gap-2 shadow-sm" title="Hide labels for whole-class questioning">
+                <span>❓</span>
+                <span id="quizBtnText">Mystery Quiz</span>
+            </button>
+            <button onclick="toggleLabels()" id="btn-labels" class="px-3 py-2 rounded-xl font-bold text-sm sm:text-base bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all" title="Toggle Element Symbols on Atoms">
+                Symbols: <span id="labelStateText" class="text-emerald-400">ON</span>
+            </button>
+            <button onclick="togglePresentationMode()" id="btn-present" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all" title="Toggle Clean Whiteboard View">
+                <svg id="icon-expand" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT WORKSPACE -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+
+        <!-- LEFT CONTROL SIDEBAR: Substance Presets OR Custom Builder -->
+        <aside id="leftSidebar" class="panel-transition w-full lg:w-80 xl:w-96 bg-slate-900/90 border-b lg:border-b-0 lg:border-r border-slate-800 p-4 flex flex-col gap-4 overflow-y-auto shrink-0 z-10">
+
+            <!-- PRESET SELECTOR (Shown in Modes 1-4) -->
+            <div id="presetPanel" class="flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-400">Choose Example Substance</h2>
+                    <span id="presetBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">Element</span>
+                </div>
+                <div id="presetList" class="grid grid-cols-2 lg:grid-cols-1 gap-2.5">
+                    <!-- Dynamically populated buttons -->
+                </div>
+            </div>
+
+            <!-- BUILD YOUR OWN SANDBOX PANEL (Shown in Mode 5) -->
+            <div id="sandboxPanel" class="hidden flex-col gap-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-extrabold uppercase tracking-wider text-amber-400">🧪 Molecule & Mixture Lab</h2>
+                    <button onclick="clearChamber()" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40">
+                        Clear Box
+                    </button>
+                </div>
+
+                <!-- Step 1: Build a Particle Unit -->
+                <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3 flex flex-col gap-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">1. Assemble Unit (Click Atoms)</span>
+                        <button onclick="resetWorkbench()" class="text-xs text-slate-400 hover:text-white underline">Reset</button>
+                    </div>
+
+                    <!-- Atom Palette -->
+                    <div class="grid grid-cols-4 gap-1.5" id="atomPalette">
+                        <!-- Buttons generated by JS -->
+                    </div>
+
+                    <!-- Mini Workbench Preview Canvas -->
+                    <div class="relative bg-slate-900 rounded-xl border border-slate-700/80 h-28 flex items-center justify-center overflow-hidden">
+                        <canvas id="workbenchCanvas" class="w-full h-full"></canvas>
+                        <div id="workbenchFormula" class="absolute bottom-1.5 right-2.5 text-sm font-mono font-bold text-slate-300 bg-slate-950/80 px-2 py-0.5 rounded">
+                            Empty
+                        </div>
+                    </div>
+
+                    <!-- Add to Chamber Buttons -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="spawnCustomUnit(1)" class="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow transition-all">
+                            + Add 1 Unit
+                        </button>
+                        <button onclick="spawnCustomUnit(8)" class="py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm shadow transition-all">
+                            + Add 8 Units
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 2: Quick-Add Pre-made Substances to Mix -->
+                <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3 flex flex-col gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">2. Or Drop Pure Substances In</span>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button onclick="quickAddSubstance('He', 10)" class="py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-left flex items-center justify-between border border-slate-700">
+                            <span>Helium (He)</span><span class="text-amber-400">+10</span>
+                        </button>
+                        <button onclick="quickAddSubstance('O2', 8)" class="py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-left flex items-center justify-between border border-slate-700">
+                            <span>Oxygen (O₂)</span><span class="text-sky-400">+8</span>
+                        </button>
+                        <button onclick="quickAddSubstance('H2O', 8)" class="py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-left flex items-center justify-between border border-slate-700">
+                            <span>Water (H₂O)</span><span class="text-rose-400">+8</span>
+                        </button>
+                        <button onclick="quickAddSubstance('CO2', 6)" class="py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-left flex items-center justify-between border border-slate-700">
+                            <span>Carbon Dioxide</span><span class="text-emerald-400">+6</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PARTICLE INTERACTION TOOLS -->
+            <div class="mt-auto pt-3 border-t border-slate-800/80 flex flex-col gap-2.5">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Classroom Controls</span>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="togglePause()" id="btn-pause" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all">
+                        <span id="pauseIcon">⏸️</span> <span id="pauseText">Pause</span>
+                    </button>
+                    <button onclick="shakeChamber()" class="py-2.5 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all active:scale-95">
+                        <span>🌪️</span> Stir / Shake
+                    </button>
+                </div>
+                <button onclick="toggleBondsHighlight()" id="btn-bonds" class="w-full py-2 px-3 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-bold text-slate-300 flex items-center justify-between">
+                    <span>Highlight Chemical Bonds</span>
+                    <span id="bondHighlightBadge" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Strong</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- CENTER STAGE: HUGE ANIMATED PARTICLE CHAMBER + TEMPERATURE BAR -->
+        <section class="flex-1 flex flex-col relative overflow-hidden chamber-container">
+
+            <!-- Floating Top-Left Substance Banner inside Chamber -->
+            <div class="absolute top-4 left-4 right-4 flex flex-wrap items-start justify-between gap-3 pointer-events-none z-10">
+                <div id="chamberBanner" class="bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-2xl px-5 py-3 shadow-2xl pointer-events-auto max-w-xl">
+                    <div class="flex items-center gap-3">
+                        <span id="bannerCategoryBadge" class="px-3 py-1 rounded-lg text-xs sm:text-sm font-black uppercase tracking-wider bg-sky-500 text-slate-950">
+                            Element (Single Atoms)
+                        </span>
+                        <span id="bannerFormula" class="font-mono text-lg sm:text-2xl font-extrabold text-amber-300">
+                            He
+                        </span>
+                    </div>
+                    <h2 id="bannerTitle" class="text-2xl sm:text-3xl font-black text-white mt-1 tracking-tight">
+                        Helium Gas
+                    </h2>
+                </div>
+
+                <!-- Mystery Quiz Overlay Controls (Shown when Quiz Mode is active) -->
+                <div id="quizOverlayCard" class="hidden bg-purple-950/95 backdrop-blur-md border-2 border-purple-400 rounded-2xl p-4 shadow-2xl pointer-events-auto max-w-md">
+                    <div class="flex items-center gap-2 text-purple-300 font-extrabold text-sm uppercase tracking-wider">
+                        <span>❓ Class Challenge</span>
+                    </div>
+                    <p class="text-white font-bold text-lg mt-1 leading-snug">
+                        Look at the particles: Is this an <span class="text-sky-300">Element</span>, <span class="text-rose-300">Compound</span>, or <span class="text-emerald-300">Mixture</span>? What state of matter is it?
+                    </p>
+                    <button onclick="revealQuizAnswer()" id="btn-reveal" class="mt-3 w-full py-2.5 px-4 rounded-xl bg-purple-500 hover:bg-purple-400 text-slate-950 font-black text-base shadow-lg transition-all">
+                        👀 Reveal Answer to Class
+                    </button>
+                </div>
+
+                <!-- Floating Exit Presentation Button (Only shown when sidebars hidden) -->
+                <button onclick="togglePresentationMode()" id="btn-exit-present" class="hidden pointer-events-auto px-4 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-white border border-slate-700 font-bold text-sm shadow-xl">
+                    Show Controls
+                </button>
+            </div>
+
+            <!-- THE MAIN PARTICLE CANVAS -->
+            <div id="canvasWrapper" class="flex-1 w-full h-full relative">
+                <canvas id="particleCanvas" class="w-full h-full block"></canvas>
+            </div>
+
+            <!-- BOTTOM STATE OF MATTER & TEMPERATURE CONTROLLER -->
+            <div class="bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-4 sm:px-6 py-3 flex flex-col md:flex-row items-center justify-between gap-4 z-10 shrink-0">
+
+                <!-- 3 Instant KS3 State Presets -->
+                <div class="flex items-center gap-2 w-full md:w-auto justify-center">
+                    <button onclick="setMatterState('solid')" id="state-solid" class="state-btn flex-1 md:flex-initial px-4 sm:px-5 py-2.5 rounded-xl font-extrabold text-base sm:text-lg border-2 transition-all flex items-center justify-center gap-2 bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700">
+                        <span>🧊</span> Solid
+                    </button>
+                    <button onclick="setMatterState('liquid')" id="state-liquid" class="state-btn flex-1 md:flex-initial px-4 sm:px-5 py-2.5 rounded-xl font-extrabold text-base sm:text-lg border-2 transition-all flex items-center justify-center gap-2 bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700">
+                        <span>💧</span> Liquid
+                    </button>
+                    <button onclick="setMatterState('gas')" id="state-gas" class="state-btn flex-1 md:flex-initial px-4 sm:px-5 py-2.5 rounded-xl font-extrabold text-base sm:text-lg border-2 transition-all flex items-center justify-center gap-2 bg-sky-500 border-sky-300 text-slate-950 shadow-lg shadow-sky-500/20">
+                        <span>💨</span> Gas
+                    </button>
+                </div>
+
+                <!-- Continuous Thermal Energy / Temperature Slider -->
+                <div class="flex-1 flex items-center gap-4 w-full max-w-2xl">
+                    <div class="text-right shrink-0">
+                        <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Thermal Energy</div>
+                        <div id="tempDisplay" class="font-mono text-lg sm:text-xl font-black text-amber-400">250 °C</div>
+                    </div>
+                    <div class="flex-1 flex flex-col">
+                        <input type="range" id="tempSlider" min="0" max="100" value="85" oninput="onTempSliderChange(this.value)" class="w-full">
+                        <div class="flex justify-between text-[11px] font-bold text-slate-400 mt-1 px-1">
+                            <span>Cold (Solid)</span>
+                            <span>Melting Point</span>
+                            <span>Boiling Point</span>
+                            <span>Hot (Gas)</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- RIGHT PANEL: TEACHER'S KEY, DEFINITIONS & PARTICLE MODEL EXPLANATION -->
+        <aside id="rightSidebar" class="panel-transition w-full lg:w-80 xl:w-96 bg-slate-900/90 border-t lg:border-t-0 lg:border-l border-slate-800 p-4 flex flex-col gap-4 overflow-y-auto shrink-0 z-10">
+
+            <!-- Classification Key Card -->
+            <div id="explanationCard" class="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col gap-2.5 shadow-inner">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-sky-400">KS3 Classification Key</span>
+                    <span id="particleCountBadge" class="text-xs font-mono font-bold text-slate-400">24 units</span>
+                </div>
+                <h3 id="defHeading" class="text-xl font-black text-white leading-tight">
+                    Pure Element (Single Atoms)
+                </h3>
+                <p id="defBody" class="text-base text-slate-200 leading-relaxed font-medium">
+                    Contains only <strong>one type of atom</strong>. The atoms are not chemically bonded to each other.
+                </p>
+                <div id="defKeyPoint" class="mt-1 p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sm font-semibold text-sky-200">
+                    💡 Look for: Only ONE colour of sphere, floating separately.
+                </div>
+            </div>
+
+            <!-- KS3 Particle Model State Explanation Card -->
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col gap-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Particle Arrangement</span>
+                    <span id="stateBadge" class="text-xs font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300">GAS</span>
+                </div>
+                <ul id="stateBullets" class="space-y-2 text-sm sm:text-base text-slate-200 font-medium">
+                    <li class="flex items-start gap-2"><span class="text-amber-400 font-bold">•</span> <span><strong>Arrangement:</strong> Random, far apart, fills the whole container.</span></li>
+                    <li class="flex items-start gap-2"><span class="text-amber-400 font-bold">•</span> <span><strong>Movement:</strong> Moving fast in all directions.</span></li>
+                    <li class="flex items-start gap-2"><span class="text-amber-400 font-bold">•</span> <span><strong>Forces:</strong> Very weak forces between separate units.</span></li>
+                </ul>
+            </div>
+
+            <!-- Live Atom Legend inside the Chamber -->
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col gap-2.5 mt-auto">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Atoms in this Box</span>
+                <div id="atomLegend" class="flex flex-wrap gap-2">
+                    <!-- Dynamically populated pills -->
+                </div>
+            </div>
+
+        </aside>
+
+    </main>
+
+    <script>
+        /**
+         * ============================================================================
+         * KS3 PARTICLE EXPLORER - CHEMISTRY & PARTICLE PHYSICS SIMULATION
+         * ============================================================================
+         * Designed for high-visibility classroom display (100vw x 100vh).
+         * Supports:
+         *  1. Single Atoms (Elements)
+         *  2. Elemental Molecules (Diatomic/Polyatomic Elements)
+         *  3. Compounds (Chemically bonded different elements)
+         *  4. Mixtures (Unbonded combination of elements/compounds)
+         *  5. Sandbox / Build Your Own (Auto-classifies user creations!)
+         *  6. Authentic KS3 Solid, Liquid, and Gas particle behaviors
+         */
+
+        // --- 1. ELEMENT DEFINITIONS & VISUAL STYLING ---
+        const ELEMENTS = {
+            H:  { symbol: 'H',  name: 'Hydrogen', color: '#f8fafc', textColor: '#0f172a', radius: 13 },
+            He: { symbol: 'He', name: 'Helium',   color: '#fbbf24', textColor: '#0f172a', radius: 17 },
+            Ne: { symbol: 'Ne', name: 'Neon',     color: '#fb7185', textColor: '#ffffff', radius: 19 },
+            C:  { symbol: 'C',  name: 'Carbon',   color: '#475569', textColor: '#ffffff', radius: 20 },
+            N:  { symbol: 'N',  name: 'Nitrogen', color: '#3b82f6', textColor: '#ffffff', radius: 19 },
+            O:  { symbol: 'O',  name: 'Oxygen',   color: '#ef4444', textColor: '#ffffff', radius: 19 },
+            Na: { symbol: 'Na', name: 'Sodium',   color: '#a855f7', textColor: '#ffffff', radius: 22 },
+            S:  { symbol: 'S',  name: 'Sulfur',   color: '#eab308', textColor: '#0f172a', radius: 21 },
+            Cl: { symbol: 'Cl', name: 'Chlorine', color: '#22c55e', textColor: '#0f172a', radius: 21 },
+            Ar: { symbol: 'Ar', name: 'Argon',    color: '#06b6d4', textColor: '#0f172a', radius: 20 },
+            Fe: { symbol: 'Fe', name: 'Iron',     color: '#94a3b8', textColor: '#0f172a', radius: 22 }
+        };
+
+        // --- 2. MOLECULE & SPECIES TEMPLATES ---
+        // Each species defines local atom coordinates (dx, dy) and covalent/ionic bond pairs
+        const SPECIES_TEMPLATES = {
+            He: {
+                name: 'Helium', formula: 'He',
+                atoms: [{ el: 'He', dx: 0, dy: 0 }],
+                bonds: []
+            },
+            Ne: {
+                name: 'Neon', formula: 'Ne',
+                atoms: [{ el: 'Ne', dx: 0, dy: 0 }],
+                bonds: []
+            },
+            Fe: {
+                name: 'Iron', formula: 'Fe',
+                atoms: [{ el: 'Fe', dx: 0, dy: 0 }],
+                bonds: []
+            },
+            S_atom: {
+                name: 'Sulfur Atom', formula: 'S',
+                atoms: [{ el: 'S', dx: 0, dy: 0 }],
+                bonds: []
+            },
+            Ar: {
+                name: 'Argon', formula: 'Ar',
+                atoms: [{ el: 'Ar', dx: 0, dy: 0 }],
+                bonds: []
+            },
+            O2: {
+                name: 'Oxygen', formula: 'O₂',
+                atoms: [
+                    { el: 'O', dx: -16, dy: 0 },
+                    { el: 'O', dx: 16, dy: 0 }
+                ],
+                bonds: [[0, 1]]
+            },
+            N2: {
+                name: 'Nitrogen', formula: 'N₂',
+                atoms: [
+                    { el: 'N', dx: -16, dy: 0 },
+                    { el: 'N', dx: 16, dy: 0 }
+                ],
+                bonds: [[0, 1]]
+            },
+            H2: {
+                name: 'Hydrogen', formula: 'H₂',
+                atoms: [
+                    { el: 'H', dx: -11, dy: 0 },
+                    { el: 'H', dx: 11, dy: 0 }
+                ],
+                bonds: [[0, 1]]
+            },
+            Cl2: {
+                name: 'Chlorine', formula: 'Cl₂',
+                atoms: [
+                    { el: 'Cl', dx: -18, dy: 0 },
+                    { el: 'Cl', dx: 18, dy: 0 }
+                ],
+                bonds: [[0, 1]]
+            },
+            H2O: {
+                name: 'Water', formula: 'H₂O',
+                atoms: [
+                    { el: 'O', dx: 0, dy: -6 },
+                    { el: 'H', dx: -19, dy: 12 },
+                    { el: 'H', dx: 19, dy: 12 }
+                ],
+                bonds: [[0, 1], [0, 2]]
+            },
+            CO2: {
+                name: 'Carbon Dioxide', formula: 'CO₂',
+                atoms: [
+                    { el: 'C', dx: 0, dy: 0 },
+                    { el: 'O', dx: -28, dy: 0 },
+                    { el: 'O', dx: 28, dy: 0 }
+                ],
+                bonds: [[0, 1], [0, 2]]
+            },
+            CH4: {
+                name: 'Methane', formula: 'CH₄',
+                atoms: [
+                    { el: 'C', dx: 0, dy: 0 },
+                    { el: 'H', dx: -18, dy: -18 },
+                    { el: 'H', dx: 18, dy: -18 },
+                    { el: 'H', dx: -18, dy: 18 },
+                    { el: 'H', dx: 18, dy: 18 }
+                ],
+                bonds: [[0, 1], [0, 2], [0, 3], [0, 4]]
+            },
+            NaCl: {
+                name: 'Sodium Chloride (Salt)', formula: 'NaCl',
+                atoms: [
+                    { el: 'Na', dx: -18, dy: 0 },
+                    { el: 'Cl', dx: 18, dy: 0 }
+                ],
+                bonds: [[0, 1]]
+            },
+            FeS: {
+                name: 'Iron Sulfide', formula: 'FeS',
+                atoms: [
+                    { el: 'Fe', dx: -18, dy: 0 },
+                    { el: 'S', dx: 18, dy: 0 }
+                ],
+                bonds: [[0, 1]]
+            }
+        };
+
+        // --- 3. CURRICULUM PRESETS FOR MODES 1 TO 4 ---
+        const PRESETS = {
+            atoms: [
+                {
+                    id: 'he', title: 'Helium', formula: 'He', defaultState: 'gas',
+                    recipe: [{ species: 'He', count: 32 }],
+                    summary: 'Noble gas used in balloons. Exists as single unbonded atoms.'
+                },
+                {
+                    id: 'fe', title: 'Pure Iron Metal', formula: 'Fe', defaultState: 'solid',
+                    recipe: [{ species: 'Fe', count: 40 }],
+                    summary: 'A solid metal element made entirely of identical iron atoms.'
+                },
+                {
+                    id: 'ne', title: 'Neon', formula: 'Ne', defaultState: 'gas',
+                    recipe: [{ species: 'Ne', count: 30 }],
+                    summary: 'Glowing sign gas made of single, unbonded neon atoms.'
+                }
+            ],
+            molecules: [
+                {
+                    id: 'o2', title: 'Oxygen Gas', formula: 'O₂', defaultState: 'gas',
+                    recipe: [{ species: 'O2', count: 22 }],
+                    summary: 'Two oxygen atoms chemically bonded together in pairs.'
+                },
+                {
+                    id: 'n2', title: 'Nitrogen Gas', formula: 'N₂', defaultState: 'gas',
+                    recipe: [{ species: 'N2', count: 22 }],
+                    summary: 'Makes up 78% of Earth’s air. Pairs of bonded nitrogen atoms.'
+                },
+                {
+                    id: 'h2', title: 'Hydrogen Gas', formula: 'H₂', defaultState: 'gas',
+                    recipe: [{ species: 'H2', count: 26 }],
+                    summary: 'The lightest molecule: two small hydrogen atoms bonded together.'
+                }
+            ],
+            compounds: [
+                {
+                    id: 'h2o', title: 'Pure Water', formula: 'H₂O', defaultState: 'liquid',
+                    recipe: [{ species: 'H2O', count: 24 }],
+                    summary: 'Every molecule has 1 Oxygen atom bonded to 2 Hydrogen atoms.'
+                },
+                {
+                    id: 'co2', title: 'Carbon Dioxide', formula: 'CO₂', defaultState: 'gas',
+                    recipe: [{ species: 'CO2', count: 20 }],
+                    summary: '1 Carbon atom chemically bonded to 2 Oxygen atoms.'
+                },
+                {
+                    id: 'ch4', title: 'Methane (Natural Gas)', formula: 'CH₄', defaultState: 'gas',
+                    recipe: [{ species: 'CH4', count: 18 }],
+                    summary: '1 Carbon atom bonded to 4 Hydrogen atoms in every unit.'
+                },
+                {
+                    id: 'fes', title: 'Iron Sulfide (Heated)', formula: 'FeS', defaultState: 'solid',
+                    recipe: [{ species: 'FeS', count: 24 }],
+                    summary: 'Chemically reacted iron & sulfur! Now bonded in a fixed 1:1 ratio.'
+                }
+            ],
+            mixtures: [
+                {
+                    id: 'air', title: 'Clean Air', formula: 'N₂ + O₂ + Ar + CO₂', defaultState: 'gas',
+                    recipe: [
+                        { species: 'N2', count: 16 },
+                        { species: 'O2', count: 5 },
+                        { species: 'Ar', count: 2 },
+                        { species: 'CO2', count: 2 }
+                    ],
+                    summary: 'Different elements and compounds mixed together, NOT bonded to each other.'
+                },
+                {
+                    id: 'saltwater', title: 'Salt Water', formula: 'H₂O + NaCl', defaultState: 'liquid',
+                    recipe: [
+                        { species: 'H2O', count: 20 },
+                        { species: 'NaCl', count: 6 }
+                    ],
+                    summary: 'Two different compounds (water and salt) mingled together without bonding.'
+                },
+                {
+                    id: 'fe_s_mix', title: 'Iron & Sulfur Powder', formula: 'Fe + S', defaultState: 'solid',
+                    recipe: [
+                        { species: 'Fe', count: 20 },
+                        { species: 'S_atom', count: 20 }
+                    ],
+                    summary: 'Two elements mixed together before heating. Can still be separated with a magnet!'
+                }
+            ]
+        };
+
+        // --- 4. APPLICATION STATE ---
+        let currentMode = 'atoms';
+        let currentPreset = PRESETS.atoms[0];
+        let temperature = 85; // 0 to 100 scale (0-32: Solid, 33-66: Liquid, 67-100: Gas)
+        let isPaused = false;
+        let showLabels = true;
+        let strongBonds = true;
+        let quizMode = false;
+        let quizRevealed = false;
+        let presentationMode = false;
+
+        // Simulation Entities (Each entity is a rigid particle unit: atom, molecule, or compound)
+        let particles = [];
+
+        // Custom Sandbox Workbench State
+        let workbenchAtoms = [
+            { el: 'O', dx: 0, dy: -6 },
+            { el: 'H', dx: -19, dy: 12 },
+            { el: 'H', dx: 19, dy: 12 }
+        ];
+
+        // Canvas References
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        const wbCanvas = document.getElementById('workbenchCanvas');
+        const wbCtx = wbCanvas.getContext('2d');
+
+        let width = 800;
+        let height = 600;
+
+        // --- 5. INITIALIZATION & RESIZING ---
+        function init() {
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            buildAtomPalette();
+            renderWorkbench();
+            setMode('atoms');
+            requestAnimationFrame(simulationLoop);
+        }
+
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvasWrapper');
+            const dpr = window.devicePixelRatio || 1;
+            width = wrapper.clientWidth;
+            height = wrapper.clientHeight;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            // Also resize workbench canvas
+            if (wbCanvas && wbCanvas.parentElement) {
+                const wbW = wbCanvas.parentElement.clientWidth;
+                const wbH = wbCanvas.parentElement.clientHeight;
+                wbCanvas.width = wbW * dpr;
+                wbCanvas.height = wbH * dpr;
+                wbCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                renderWorkbench();
+            }
+
+            // Recompute solid lattice anchors if particles exist
+            assignLatticeTargets();
+        }
+
+        // --- 6. MODE & PRESET MANAGEMENT ---
+        function setMode(mode) {
+            currentMode = mode;
+
+            // Update tab visual active state
+            document.querySelectorAll('.mode-tab').forEach(btn => {
+                btn.classList.remove('bg-sky-500', 'text-slate-950', 'shadow-md');
+                btn.classList.add('text-slate-300', 'hover:bg-slate-800');
+            });
+            const activeTab = document.getElementById(`tab-${mode}`);
+            if (activeTab) {
+                activeTab.classList.remove('text-slate-300', 'hover:bg-slate-800');
+                activeTab.classList.add('bg-sky-500', 'text-slate-950', 'shadow-md');
+            }
+
+            const presetPanel = document.getElementById('presetPanel');
+            const sandboxPanel = document.getElementById('sandboxPanel');
+
+            if (mode === 'sandbox') {
+                presetPanel.classList.add('hidden');
+                sandboxPanel.classList.remove('hidden');
+                sandboxPanel.classList.add('flex');
+                resizeCanvas();
+                if (particles.length === 0) {
+                    quickAddSubstance('O2', 6);
+                    quickAddSubstance('H2O', 6);
+                } else {
+                    updateClassificationUI();
+                }
+            } else {
+                sandboxPanel.classList.add('hidden');
+                sandboxPanel.classList.remove('flex');
+                presetPanel.classList.remove('hidden');
+
+                // Update badge
+                const badgeMap = {
+                    atoms: 'Pure Element',
+                    molecules: 'Pure Element',
+                    compounds: 'Pure Compound',
+                    mixtures: 'Mixture'
+                };
+                document.getElementById('presetBadge').textContent = badgeMap[mode];
+
+                // Populate preset buttons
+                const listEl = document.getElementById('presetList');
+                listEl.innerHTML = '';
+                PRESETS[mode].forEach((preset, idx) => {
+                    const btn = document.createElement('button');
+                    btn.id = `preset-btn-${preset.id}`;
+                    btn.onclick = () => loadPreset(preset);
+                    btn.className = 'preset-btn w-full text-left p-3 rounded-xl border transition-all flex flex-col gap-1 bg-slate-950/80 border-slate-800 hover:border-slate-600';
+                    btn.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <span class="font-extrabold text-base text-white">${preset.title}</span>
+                            <span class="font-mono text-sm font-bold text-amber-300 bg-slate-900 px-2 py-0.5 rounded">${preset.formula}</span>
+                        </div>
+                        <p class="text-xs text-slate-400 line-clamp-2">${preset.summary}</p>
+                    `;
+                    listEl.appendChild(btn);
+                });
+
+                loadPreset(PRESETS[mode][0]);
+            }
+        }
+
+        function loadPreset(preset) {
+            currentPreset = preset;
+            quizRevealed = false;
+
+            // Highlight selected preset button
+            document.querySelectorAll('.preset-btn').forEach(b => {
+                b.classList.remove('border-sky-400', 'bg-sky-950/40', 'ring-2', 'ring-sky-500/30');
+                b.classList.add('border-slate-800', 'bg-slate-950/80');
+            });
+            const activeBtn = document.getElementById(`preset-btn-${preset.id}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('border-slate-800', 'bg-slate-950/80');
+                activeBtn.classList.add('border-sky-400', 'bg-sky-950/40', 'ring-2', 'ring-sky-500/30');
+            }
+
+            // Spawn particles
+            particles = [];
+            preset.recipe.forEach(item => {
+                const tpl = SPECIES_TEMPLATES[item.species];
+                for (let i = 0; i < item.count; i++) {
+                    particles.push(createParticleUnit(tpl, item.species));
+                }
+            });
+
+            // Set appropriate initial state of matter
+            setMatterState(preset.defaultState, true);
+            assignLatticeTargets();
+            updateClassificationUI();
+        }
+
+        function createParticleUnit(template, speciesKey) {
+            // Compute bounding radius of this unit
+            let maxR = 14;
+            template.atoms.forEach(a => {
+                const elR = ELEMENTS[a.el].radius;
+                const dist = Math.hypot(a.dx, a.dy) + elR;
+                if (dist > maxR) maxR = dist;
+            });
+
+            const margin = maxR + 20;
+            const x = margin + Math.random() * Math.max(40, width - margin * 2);
+            const y = margin + 60 + Math.random() * Math.max(40, height - margin * 2 - 60);
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 2 + Math.random() * 2;
+
+            return {
+                speciesKey: speciesKey || template.formula,
+                name: template.name,
+                formula: template.formula,
+                atoms: template.atoms.map(a => ({ ...a })),
+                bonds: template.bonds.map(b => [...b]),
+                x: x,
+                y: y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                angle: Math.random() * Math.PI * 2,
+                vAngle: (Math.random() - 0.5) * 0.05,
+                radius: maxR,
+                targetX: x,
+                targetY: y,
+                phase: Math.random() * Math.PI * 2
+            };
+        }
+
+        // --- 7. KS3 SOLID / LIQUID / GAS STATE & TEMPERATURE LOGIC ---
+        function getMatterState() {
+            if (temperature <= 33) return 'solid';
+            if (temperature <= 66) return 'liquid';
+            return 'gas';
+        }
+
+        function setMatterState(state, skipUIUpdate = false) {
+            if (state === 'solid') temperature = 15;
+            else if (state === 'liquid') temperature = 50;
+            else temperature = 85;
+
+            document.getElementById('tempSlider').value = temperature;
+            if (state === 'solid') {
+                assignLatticeTargets();
+            }
+            if (!skipUIUpdate) updateClassificationUI();
+            updateStateUI();
+        }
+
+        function onTempSliderChange(val) {
+            const prevState = getMatterState();
+            temperature = parseInt(val, 10);
+            const newState = getMatterState();
+
+            if (newState === 'solid' && prevState !== 'solid') {
+                assignLatticeTargets();
+            }
+            updateStateUI();
+        }
+
+        function updateStateUI() {
+            const state = getMatterState();
+
+            // Convert 0..100 slider into realistic classroom Celsius reading
+            let celsius;
+            if (temperature <= 33) {
+                celsius = Math.round(-200 + (temperature / 33) * 195); // -200°C to -5°C
+            } else if (temperature <= 66) {
+                celsius = Math.round(5 + ((temperature - 33) / 33) * 90); // 5°C to 95°C
+            } else {
+                celsius = Math.round(105 + ((temperature - 66) / 34) * 395); // 105°C to 500°C
+            }
+            document.getElementById('tempDisplay').textContent = `${celsius} °C`;
+
+            // Highlight active state button
+            ['solid', 'liquid', 'gas'].forEach(s => {
+                const btn = document.getElementById(`state-${s}`);
+                if (s === state) {
+                    btn.className = 'state-btn flex-1 md:flex-initial px-4 sm:px-5 py-2.5 rounded-xl font-extrabold text-base sm:text-lg border-2 transition-all flex items-center justify-center gap-2 bg-sky-500 border-sky-300 text-slate-950 shadow-lg shadow-sky-500/25 scale-105';
+                } else {
+                    btn.className = 'state-btn flex-1 md:flex-initial px-4 sm:px-5 py-2.5 rounded-xl font-extrabold text-base sm:text-lg border-2 transition-all flex items-center justify-center gap-2 bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700';
+                }
+            });
+
+            // Update Right Sidebar Particle Arrangement Card
+            const stateBadge = document.getElementById('stateBadge');
+            const stateBullets = document.getElementById('stateBullets');
+
+            if (state === 'solid') {
+                stateBadge.textContent = 'SOLID';
+                stateBadge.className = 'text-xs font-black uppercase px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30';
+                stateBullets.innerHTML = `
+                    <li class="flex items-start gap-2"><span class="text-cyan-400 font-bold">•</span> <span><strong>Arrangement:</strong> Regular, ordered rows touching tightly together.</span></li>
+                    <li class="flex items-start gap-2"><span class="text-cyan-400 font-bold">•</span> <span><strong>Movement:</strong> Vibrating on the spot in fixed positions.</span></li>
+                    <li class="flex items-start gap-2"><span class="text-cyan-400 font-bold">•</span> <span><strong>Shape:</strong> Fixed shape and fixed volume.</span></li>
+                `;
+            } else if (state === 'liquid') {
+                stateBadge.textContent = 'LIQUID';
+                stateBadge.className = 'text-xs font-black uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                stateBullets.innerHTML = `
+                    <li class="flex items-start gap-2"><span class="text-emerald-400 font-bold">•</span> <span><strong>Arrangement:</strong> Randomly arranged, close together and touching.</span></li>
+                    <li class="flex items-start gap-2"><span class="text-emerald-400 font-bold">•</span> <span><strong>Movement:</strong> Actively jostling, sliding, and swapping positions continuously.</span></li>
+                    <li class="flex items-start gap-2"><span class="text-emerald-400 font-bold">•</span> <span><strong>Shape:</strong> Flows to take the shape of the bottom of the container.</span></li>
+                `;
+            } else {
+                stateBadge.textContent = 'GAS';
+                stateBadge.className = 'text-xs font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                stateBullets.innerHTML = `
+                    <li class="flex items-start gap-2"><span class="text-amber-400 font-bold">•</span> <span><strong>Arrangement:</strong> Far apart and completely random; fills the whole box.</span></li>
+                    <li class="flex items-start gap-2"><span class="text-amber-400 font-bold">•</span> <span><strong>Movement:</strong> Moving rapidly in straight lines in all directions.</span></li>
+                    <li class="flex items-start gap-2"><span class="text-amber-400 font-bold">•</span> <span><strong>Forces:</strong> Negligible forces between separate particles.</span></li>
+                `;
+            }
+        }
+
+        // --- 8. ASSIGN LATTICE TARGETS (UNIFORM CHECKERBOARD COMPOUND VS. JUMBLED MIXTURE) ---
+        function assignLatticeTargets() {
+            if (particles.length === 0) return;
+
+            // Detect whether the chamber holds a Mixture (2+ distinct species) or a Pure Substance/Compound
+            const speciesSignatures = new Set();
+            particles.forEach(p => {
+                const counts = {};
+                p.atoms.forEach(a => { counts[a.el] = (counts[a.el] || 0) + 1; });
+                const sig = Object.keys(counts).sort().map(k => `${k}${counts[k]}`).join('') + `_b${p.bonds.length}`;
+                speciesSignatures.add(sig);
+            });
+            const isMixture = speciesSignatures.size > 1;
+
+            // Find representative radius so particles touch snugly without awkward gaps
+            let avgRadius = 20;
+            particles.forEach(p => { avgRadius = Math.max(avgRadius, p.radius); });
+
+            // Check if this is a diatomic 2-atom compound (e.g., FeS or NaCl) for crisp 2D alternating checkerboard rows
+            const isDiatomicCompound = !isMixture && particles[0].atoms.length === 2 && particles[0].bonds.length === 1;
+
+            const spacingX = isDiatomicCompound ? avgRadius * 2.15 : avgRadius * 2.02;
+            const spacingY = isDiatomicCompound ? avgRadius * 1.45 : avgRadius * 1.98;
+
+            const maxCols = Math.max(3, Math.floor((width - 120) / spacingX));
+            const cols = Math.min(particles.length, Math.min(isDiatomicCompound ? 6 : 10, maxCols));
+            const rows = Math.ceil(particles.length / cols);
+
+            const totalGridW = (cols - 1) * spacingX;
+            const startX = (width - totalGridW) / 2;
+            const bottomY = height - avgRadius - 24;
+
+            if (isMixture) {
+                // SOLID MIXTURE: Randomly jumbled heap at the bottom of the container (no regular crystal order)
+                // Create a shuffled order of indices and apply organic irregular offsets + random orientations
+                const order = particles.map((_, i) => i);
+                for (let i = order.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [order[i], order[j]] = [order[j], order[i]];
+                }
+
+                // Build candidate packed slots in a staggered irregular pile
+                const pileCols = Math.min(particles.length, Math.max(4, Math.floor((width - 140) / (avgRadius * 1.85))));
+                const pileRows = Math.ceil(particles.length / pileCols);
+                const slots = [];
+
+                for (let r = 0; r < pileRows; r++) {
+                    const itemsInRow = (r === pileRows - 1) ? (particles.length - r * pileCols) : pileCols;
+                    const rowW = (itemsInRow - 1) * (avgRadius * 1.88);
+                    const rowStartX = (width - rowW) / 2 + ((r % 2 === 0 ? -1 : 1) * avgRadius * 0.35);
+
+                    for (let c = 0; c < itemsInRow; c++) {
+                        // Add controlled organic irregularity so the solid mixture looks genuinely jumbled up
+                        const jitterX = (Math.random() - 0.5) * avgRadius * 0.65;
+                        const jitterY = (Math.random() - 0.5) * avgRadius * 0.45;
+                        slots.push({
+                            x: rowStartX + c * (avgRadius * 1.88) + jitterX,
+                            y: bottomY - r * (avgRadius * 1.75) + jitterY,
+                            angle: Math.random() * Math.PI * 2
+                        });
+                    }
+                }
+
+                // Relax overlapping slots slightly so jumbled particles touch closely without crushing each other
+                for (let iter = 0; iter < 6; iter++) {
+                    for (let i = 0; i < slots.length; i++) {
+                        for (let j = i + 1; j < slots.length; j++) {
+                            const dx = slots[j].x - slots[i].x;
+                            const dy = slots[j].y - slots[i].y;
+                            const dist = Math.hypot(dx, dy) || 0.01;
+                            const minSep = (particles[order[i]].radius + particles[order[j]].radius) * 0.88;
+                            if (dist < minSep) {
+                                const push = (minSep - dist) * 0.5;
+                                slots[i].x -= (dx / dist) * push;
+                                slots[i].y -= (dy / dist) * push;
+                                slots[j].x += (dx / dist) * push;
+                                slots[j].y += (dy / dist) * push;
+                            }
+                        }
+                        // Keep inside floor and side walls
+                        slots[i].y = Math.min(bottomY, slots[i].y);
+                        slots[i].x = Math.max(avgRadius + 24, Math.min(width - avgRadius - 24, slots[i].x));
+                    }
+                }
+
+                order.forEach((particleIdx, slotIdx) => {
+                    particles[particleIdx].targetX = slots[slotIdx].x;
+                    particles[particleIdx].targetY = slots[slotIdx].y;
+                    particles[particleIdx].targetAngle = slots[slotIdx].angle;
+                    particles[particleIdx].isJumbledSolid = true;
+                });
+
+            } else {
+                // SOLID ELEMENT OR COMPOUND: Uniform, ordered crystalline lattice / checkerboard
+                particles.forEach((p, idx) => {
+                    const row = Math.floor(idx / cols);
+                    const col = idx % cols;
+                    const itemsInThisRow = (row === rows - 1) ? (particles.length - row * cols) : cols;
+                    const rowOffsetX = ((cols - itemsInThisRow) * spacingX) / 2;
+
+                    p.targetX = startX + rowOffsetX + col * spacingX;
+                    p.targetY = bottomY - row * spacingY;
+                    // For diatomic compounds (like FeS or NaCl), flip alternate rows by 180° (Math.PI)
+                    // so atoms form a true alternating 2D checkerboard lattice!
+                    p.targetAngle = (isDiatomicCompound && row % 2 === 1) ? Math.PI : 0;
+                    p.isJumbledSolid = false;
+                });
+            }
+        }
+
+        // --- 9. AUTOMATIC CLASSIFICATION ENGINE (Powers Sandbox & Teacher's Key) ---
+        function analyzeChamberContents() {
+            if (particles.length === 0) {
+                return {
+                    category: 'Empty Chamber',
+                    badgeColor: 'bg-slate-700 text-slate-200',
+                    title: 'No Particles in Box',
+                    heading: 'Empty Container (Vacuum)',
+                    body: 'Add atoms or molecules from the left panel to observe how KS3 classifies matter.',
+                    keyPoint: '💡 Try adding one type of atom, or mix two different substances together!',
+                    formula: '—',
+                    elementsPresent: []
+                };
+            }
+
+            // Group particles by structural signature (sorted elements + bond count)
+            const speciesSet = new Set();
+            const elementSet = new Set();
+            let maxAtomsInUnit = 0;
+
+            particles.forEach(p => {
+                const atomCounts = {};
+                p.atoms.forEach(a => {
+                    elementSet.add(a.el);
+                    atomCounts[a.el] = (atomCounts[a.el] || 0) + 1;
+                });
+                if (p.atoms.length > maxAtomsInUnit) maxAtomsInUnit = p.atoms.length;
+
+                // Canonical signature of this particle unit
+                const sig = Object.keys(atomCounts).sort().map(k => `${k}${atomCounts[k]}`).join('') + `_b${p.bonds.length}`;
+                speciesSet.add(sig);
+            });
+
+            const uniqueSpeciesCount = speciesSet.size;
+            const uniqueElementCount = elementSet.size;
+            const elementsList = Array.from(elementSet);
+
+            // CASE A: More than 1 distinct unbonded species -> MIXTURE
+            if (uniqueSpeciesCount > 1) {
+                const uniqueFormulas = [...new Set(particles.map(p => p.formula))];
+                return {
+                    category: 'Mixture',
+                    badgeColor: 'bg-emerald-500 text-slate-950',
+                    title: currentMode === 'sandbox' ? 'Custom Mixture' : currentPreset.title,
+                    heading: 'Mixture (Not Chemically Bonded)',
+                    body: `Contains <strong>${uniqueSpeciesCount} different substances</strong> (${uniqueFormulas.join(' and ')}) sharing the same space without chemical bonds joining them together.`,
+                    keyPoint: '💡 Look for: Different types of particles mingled together (jumbled even when solid!).',
+                    formula: uniqueFormulas.join(' + '),
+                    elementsPresent: elementsList
+                };
+            }
+
+            // CASE B: Only 1 species, and only 1 element type -> PURE ELEMENT
+            if (uniqueElementCount === 1) {
+                const elObj = ELEMENTS[elementsList[0]];
+                if (maxAtomsInUnit === 1) {
+                    return {
+                        category: 'Element (Single Atoms)',
+                        badgeColor: 'bg-sky-500 text-slate-950',
+                        title: currentMode === 'sandbox' ? `Pure ${elObj.name}` : currentPreset.title,
+                        heading: 'Pure Element (Single Atoms)',
+                        body: `Made of <strong>only one type of atom</strong> (${elObj.name}). Each atom moves independently without chemical bonds.`,
+                        keyPoint: '💡 Look for: Only ONE colour of sphere, completely unbonded.',
+                        formula: particles[0].formula,
+                        elementsPresent: elementsList
+                    };
+                } else {
+                    return {
+                        category: 'Element (Molecules)',
+                        badgeColor: 'bg-indigo-400 text-slate-950',
+                        title: currentMode === 'sandbox' ? `${elObj.name} Molecules` : currentPreset.title,
+                        heading: 'Pure Element (Molecules)',
+                        body: `Contains <strong>only one type of atom</strong> (${elObj.name}), so it is still an <strong>element</strong> — even though the atoms are chemically bonded into clusters of ${maxAtomsInUnit}!`,
+                        keyPoint: '💡 Key KS3 Rule: Same colour atoms bonded together = still an ELEMENT!',
+                        formula: particles[0].formula,
+                        elementsPresent: elementsList
+                    };
+                }
+            }
+
+            // CASE C: Only 1 species, and 2+ different elements bonded together -> PURE COMPOUND
+            return {
+                category: 'Pure Compound',
+                badgeColor: 'bg-rose-500 text-white',
+                title: currentMode === 'sandbox' ? `Custom Compound (${particles[0].formula})` : currentPreset.title,
+                heading: 'Pure Compound',
+                body: `Made of <strong>${uniqueElementCount} different elements</strong> (${elementsList.map(e => ELEMENTS[e].name).join(' & ')}) chemically bonded together in a fixed ratio.`,
+                keyPoint: '💡 Look for: Every unit is identical & forms a uniform checkerboard lattice when solid.',
+                formula: particles[0].formula,
+                elementsPresent: elementsList
+            };
+        }
+
+        function updateClassificationUI() {
+            const info = analyzeChamberContents();
+
+            // Update Top Banner inside Chamber (respecting Mystery Quiz Mode)
+            const hideAnswers = quizMode && !quizRevealed;
+
+            const badgeEl = document.getElementById('bannerCategoryBadge');
+            const titleEl = document.getElementById('bannerTitle');
+            const formulaEl = document.getElementById('bannerFormula');
+
+            if (hideAnswers) {
+                badgeEl.textContent = '❓ MYSTERY SUBSTANCE';
+                badgeEl.className = 'px-3 py-1 rounded-lg text-xs sm:text-sm font-black uppercase tracking-wider bg-purple-500 text-white';
+                titleEl.textContent = 'What am I?';
+                formulaEl.textContent = '???';
+            } else {
+                badgeEl.textContent = info.category;
+                badgeEl.className = `px-3 py-1 rounded-lg text-xs sm:text-sm font-black uppercase tracking-wider ${info.badgeColor}`;
+                titleEl.textContent = info.title;
+                formulaEl.textContent = info.formula;
+            }
+
+            // Update Right Sidebar Teacher's Key
+            document.getElementById('particleCountBadge').textContent = `${particles.length} units`;
+
+            if (hideAnswers) {
+                document.getElementById('defHeading').textContent = '🔒 Answer Hidden (Quiz Mode)';
+                document.getElementById('defBody').innerHTML = 'Ask your students:<br>1. Are all particle units identical?<br>2. Are different colours bonded together?<br>3. How are the particles arranged?';
+                document.getElementById('defKeyPoint').innerHTML = 'Click <strong>"Reveal Answer to Class"</strong> when ready!';
+            } else {
+                document.getElementById('defHeading').textContent = info.heading;
+                document.getElementById('defBody').innerHTML = info.body;
+                document.getElementById('defKeyPoint').innerHTML = info.keyPoint;
+            }
+
+            // Update Atom Legend Pills
+            const legendEl = document.getElementById('atomLegend');
+            legendEl.innerHTML = '';
+            info.elementsPresent.forEach(elKey => {
+                const el = ELEMENTS[elKey];
+                const pill = document.createElement('div');
+                pill.className = 'flex items-center gap-2 bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-xl';
+                pill.innerHTML = `
+                    <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black shadow-sm border border-black/30" style="background:${el.color}; color:${el.textColor}">
+                        ${showLabels ? el.symbol : ''}
+                    </span>
+                    <span class="text-sm font-bold text-slate-200">${el.name}</span>
+                `;
+                legendEl.appendChild(pill);
+            });
+
+            updateStateUI();
+        }
+
+        // --- 10. SANDBOX / BUILD YOUR OWN WORKBENCH ---
+        function buildAtomPalette() {
+            const paletteEl = document.getElementById('atomPalette');
+            const selectable = ['H', 'C', 'N', 'O', 'Cl', 'S', 'Fe', 'Na'];
+            paletteEl.innerHTML = '';
+
+            selectable.forEach(key => {
+                const el = ELEMENTS[key];
+                const btn = document.createElement('button');
+                btn.onclick = () => addAtomToWorkbench(key);
+                btn.className = 'py-2 px-1 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 flex flex-col items-center gap-1 transition-all active:scale-95';
+                btn.innerHTML = `
+                    <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-black shadow" style="background:${el.color}; color:${el.textColor}">
+                        ${el.symbol}
+                    </span>
+                    <span class="text-[11px] font-bold text-slate-300">${el.name}</span>
+                `;
+                paletteEl.appendChild(btn);
+            });
+        }
+
+        function addAtomToWorkbench(elKey) {
+            if (workbenchAtoms.length >= 6) return; // Keep custom molecules clean and readable
+
+            // Arrange atoms geometrically around center so bonds look crisp
+            const count = workbenchAtoms.length;
+            const layouts = [
+                [{ dx: 0, dy: 0 }],
+                [{ dx: -17, dy: 0 }, { dx: 17, dy: 0 }],
+                [{ dx: 0, dy: -8 }, { dx: -20, dy: 12 }, { dx: 20, dy: 12 }],
+                [{ dx: 0, dy: 0 }, { dx: 0, dy: -24 }, { dx: -22, dy: 14 }, { dx: 22, dy: 14 }],
+                [{ dx: 0, dy: 0 }, { dx: -20, dy: -20 }, { dx: 20, dy: -20 }, { dx: -20, dy: 20 }, { dx: 20, dy: 20 }],
+                [{ dx: -16, dy: -16 }, { dx: 16, dy: -16 }, { dx: -24, dy: 8 }, { dx: 24, dy: 8 }, { dx: -12, dy: 24 }, { dx: 12, dy: 24 }]
+            ];
+
+            workbenchAtoms.push({ el: elKey, dx: 0, dy: 0 });
+            const chosenLayout = layouts[workbenchAtoms.length - 1];
+            workbenchAtoms.forEach((a, i) => {
+                a.dx = chosenLayout[i].dx;
+                a.dy = chosenLayout[i].dy;
+            });
+
+            renderWorkbench();
+        }
+
+        function resetWorkbench() {
+            workbenchAtoms = [];
+            renderWorkbench();
+        }
+
+        function getWorkbenchBonds() {
+            const bonds = [];
+            if (workbenchAtoms.length <= 1) return bonds;
+            // Connect center atom (index 0) to outer atoms for clean molecular geometry
+            for (let i = 1; i < workbenchAtoms.length; i++) {
+                bonds.push([0, i]);
+            }
+            return bonds;
+        }
+
+        function getWorkbenchFormula() {
+            if (workbenchAtoms.length === 0) return 'Empty';
+            const counts = {};
+            workbenchAtoms.forEach(a => { counts[a.el] = (counts[a.el] || 0) + 1; });
+            const subscripts = { '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆' };
+            return Object.keys(counts).map(el => {
+                const c = counts[el];
+                return c === 1 ? el : `${el}${subscripts[c] || c}`;
+            }).join('');
+        }
+
+        function renderWorkbench() {
+            if (!wbCtx) return;
+            const w = wbCanvas.parentElement.clientWidth || 260;
+            const h = wbCanvas.parentElement.clientHeight || 112;
+            wbCtx.clearRect(0, 0, w, h);
+
+            const cx = w / 2;
+            const cy = h / 2 - 4;
+            const bonds = getWorkbenchBonds();
+
+            // Draw bonds
+            bonds.forEach(([i, j]) => {
+                const a1 = workbenchAtoms[i];
+                const a2 = workbenchAtoms[j];
+                drawBondLine(wbCtx, cx + a1.dx, cy + a1.dy, cx + a2.dx, cy + a2.dy);
+            });
+
+            // Draw atoms
+            workbenchAtoms.forEach(a => {
+                drawAtomSphere(wbCtx, cx + a.dx, cy + a.dy, ELEMENTS[a.el], true);
+            });
+
+            document.getElementById('workbenchFormula').textContent = getWorkbenchFormula();
+        }
+
+        function spawnCustomUnit(count) {
+            if (workbenchAtoms.length === 0) return;
+            const formula = getWorkbenchFormula();
+            const tpl = {
+                name: formula,
+                formula: formula,
+                atoms: workbenchAtoms.map(a => ({ ...a })),
+                bonds: getWorkbenchBonds()
+            };
+
+            for (let i = 0; i < count; i++) {
+                if (particles.length >= 65) particles.shift(); // Cap at 65 units for performance
+                particles.push(createParticleUnit(tpl, formula));
+            }
+            assignLatticeTargets();
+            updateClassificationUI();
+        }
+
+        function quickAddSubstance(speciesKey, count) {
+            const tpl = SPECIES_TEMPLATES[speciesKey];
+            if (!tpl) return;
+            for (let i = 0; i < count; i++) {
+                if (particles.length >= 65) particles.shift();
+                particles.push(createParticleUnit(tpl, speciesKey));
+            }
+            assignLatticeTargets();
+            updateClassificationUI();
+        }
+
+        function clearChamber() {
+            particles = [];
+            updateClassificationUI();
+        }
+
+        // --- 11. CLASSROOM INTERACTION CONTROLS ---
+        function togglePause() {
+            isPaused = !isPaused;
+            document.getElementById('pauseIcon').textContent = isPaused ? '▶️' : '⏸️';
+            document.getElementById('pauseText').textContent = isPaused ? 'Resume' : 'Pause';
+        }
+
+        function shakeChamber() {
+            // Gives particles a big kinetic kick and shuffles their positions (great for mixing!)
+            particles.forEach(p => {
+                p.vx += (Math.random() - 0.5) * 18;
+                p.vy += (Math.random() - 0.5) * 18 - 4;
+                p.vAngle = (Math.random() - 0.5) * 0.25;
+            });
+
+            // Shuffle lattice indices if solid so mixed powders interleave visibly
+            assignLatticeTargets();
+        }
+
+        function toggleLabels() {
+            showLabels = !showLabels;
+            const span = document.getElementById('labelStateText');
+            span.textContent = showLabels ? 'ON' : 'OFF';
+            span.className = showLabels ? 'text-emerald-400' : 'text-rose-400';
+            updateClassificationUI();
+        }
+
+        function toggleBondsHighlight() {
+            strongBonds = !strongBonds;
+            const badge = document.getElementById('bondHighlightBadge');
+            badge.textContent = strongBonds ? 'Strong' : 'Subtle';
+            badge.className = strongBonds
+                ? 'px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300'
+                : 'px-2 py-0.5 rounded bg-slate-700 text-slate-300';
+        }
+
+        function toggleQuizMode() {
+            quizMode = !quizMode;
+            quizRevealed = false;
+            const btn = document.getElementById('btn-quiz');
+            const overlay = document.getElementById('quizOverlayCard');
+            const revealBtn = document.getElementById('btn-reveal');
+
+            if (quizMode) {
+                btn.classList.remove('bg-purple-600/20', 'text-purple-300');
+                btn.classList.add('bg-purple-500', 'text-slate-950');
+                overlay.classList.remove('hidden');
+                revealBtn.classList.remove('hidden');
+            } else {
+                btn.classList.add('bg-purple-600/20', 'text-purple-300');
+                btn.classList.remove('bg-purple-500', 'text-slate-950');
+                overlay.classList.add('hidden');
+            }
+            updateClassificationUI();
+        }
+
+        function revealQuizAnswer() {
+            quizRevealed = true;
+            document.getElementById('btn-reveal').classList.add('hidden');
+            updateClassificationUI();
+        }
+
+        function togglePresentationMode() {
+            presentationMode = !presentationMode;
+            const left = document.getElementById('leftSidebar');
+            const right = document.getElementById('rightSidebar');
+            const top = document.getElementById('topBar');
+            const exitBtn = document.getElementById('btn-exit-present');
+
+            if (presentationMode) {
+                left.classList.add('hidden');
+                right.classList.add('hidden');
+                top.classList.add('hidden');
+                exitBtn.classList.remove('hidden');
+            } else {
+                left.classList.remove('hidden');
+                right.classList.remove('hidden');
+                top.classList.remove('hidden');
+                exitBtn.classList.add('hidden');
+            }
+            setTimeout(resizeCanvas, 50);
+        }
+
+        // --- 12. PHYSICS ENGINE (SOLID LATTICE, LIQUID COHESION, GAS KINETICS) ---
+        function updatePhysics(time) {
+            if (isPaused || particles.length === 0) return;
+
+            const state = getMatterState();
+            const topBound = 92; // Keep clear of floating title banner
+            const bottomBound = height - 12;
+            const leftBound = 12;
+            const rightBound = width - 12;
+
+            if (state === 'solid') {
+                // SOLID: Particles attracted tightly to fixed lattice/jumbled coordinates & vibrate in place
+                const vibAmp = 1.2 + (temperature / 33) * 3.2;
+                const vibFreq = 0.012 + (temperature / 33) * 0.015;
+
+                particles.forEach((p, idx) => {
+                    const vibX = Math.sin(time * vibFreq + p.phase) * vibAmp;
+                    const vibY = Math.cos(time * vibFreq * 1.13 + p.phase) * vibAmp;
+
+                    const goalX = p.targetX + vibX;
+                    const goalY = p.targetY + vibY;
+
+                    p.x += (goalX - p.x) * 0.14;
+                    p.y += (goalY - p.y) * 0.14;
+
+                    // Keep uniform lattice angle for compounds (including checkerboard row alternation) or fixed random angle for jumbled mixtures
+                    const baseAngle = p.targetAngle !== undefined ? p.targetAngle : 0;
+                    const angleJitter = Math.sin(time * vibFreq * 0.7 + idx) * 0.05;
+                    // Shortest angular interpolation so 180-degree checkerboard flips smoothly
+                    let diff = (baseAngle + angleJitter) - p.angle;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    p.angle += diff * 0.14;
+                });
+
+            } else if (state === 'liquid') {
+                // LIQUID: Active Brownian jostling, convective circulation currents, and continuous neighbor swapping
+                const liquidHeat = (temperature - 33) / 33; // 0.0 to 1.0 across liquid range
+                const thermalJitter = 0.85 + liquidHeat * 1.15;
+                const gravity = 0.22;
+                const poolCeiling = topBound + (height - topBound) * 0.35; // Keep liquid pooled in bottom ~65%
+
+                particles.forEach((p, idx) => {
+                    // Subtle convective circulation current so liquid particles actively migrate and swap places
+                    const normX = (p.x - width * 0.5) / (width * 0.5); // -1 to 1
+                    const swirlStrength = 0.06 + liquidHeat * 0.07;
+                    const convectionVx = Math.sin(time * 0.0012 + p.y * 0.012) * swirlStrength;
+                    const convectionVy = -normX * Math.cos(time * 0.001 + p.x * 0.01) * swirlStrength * 0.8;
+
+                    p.vy += gravity + convectionVy;
+                    p.vx += convectionVx;
+
+                    // Energetic Brownian jostling so particles wiggle and slip past neighbors constantly
+                    p.vx += (Math.random() - 0.5) * thermalJitter;
+                    p.vy += (Math.random() - 0.5) * thermalJitter;
+
+                    // Periodic slip-impulse to encourage particles to squeeze past neighbors and swap positions
+                    if (Math.random() < 0.06 + liquidHeat * 0.06) {
+                        const slipAngle = Math.random() * Math.PI * 2;
+                        const slipKick = 1.4 + liquidHeat * 1.2;
+                        p.vx += Math.cos(slipAngle) * slipKick;
+                        p.vy += Math.sin(slipAngle) * slipKick * 0.75;
+                    }
+
+                    // Moderate fluid viscosity damping (allows lively flow while preventing evaporation into gas)
+                    p.vx *= 0.92;
+                    p.vy *= 0.92;
+
+                    // Clamp maximum liquid speed so particles don't rocket into gas space
+                    const maxLiqSpeed = 4.2 + liquidHeat * 2.5;
+                    const spd = Math.hypot(p.vx, p.vy);
+                    if (spd > maxLiqSpeed) {
+                        p.vx = (p.vx / spd) * maxLiqSpeed;
+                        p.vy = (p.vy / spd) * maxLiqSpeed;
+                    }
+
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.angle += p.vAngle;
+                    p.vAngle = p.vAngle * 0.94 + (Math.random() - 0.5) * 0.025;
+
+                    // Container wall & soft liquid-surface boundary collisions
+                    if (p.x - p.radius < leftBound) { p.x = leftBound + p.radius; p.vx = Math.abs(p.vx) * 0.75; }
+                    if (p.x + p.radius > rightBound) { p.x = rightBound - p.radius; p.vx = -Math.abs(p.vx) * 0.75; }
+                    if (p.y + p.radius > bottomBound) {
+                        p.y = bottomBound - p.radius;
+                        p.vy = -Math.abs(p.vy) * 0.55 - Math.random() * 0.6;
+                    }
+                    if (p.y - p.radius < poolCeiling) {
+                        p.y = poolCeiling + p.radius;
+                        p.vy = Math.abs(p.vy) * 0.4 + 0.3;
+                    }
+                });
+
+                // Soft sphere-sphere repulsion + tangential slip so neighbors slide and swap positions easily
+                for (let iter = 0; iter < 2; iter++) {
+                    for (let i = 0; i < particles.length; i++) {
+                        for (let j = i + 1; j < particles.length; j++) {
+                            const p1 = particles[i];
+                            const p2 = particles[j];
+                            const dx = p2.x - p1.x;
+                            const dy = p2.y - p1.y;
+                            const dist = Math.hypot(dx, dy) || 0.001;
+                            const minDist = (p1.radius + p2.radius) * 0.95;
+
+                            if (dist < minDist) {
+                                const overlap = (minDist - dist) * 0.5;
+                                const nx = dx / dist;
+                                const ny = dy / dist;
+                                p1.x -= nx * overlap;
+                                p1.y -= ny * overlap;
+                                p2.x += nx * overlap;
+                                p2.y += ny * overlap;
+
+                                // Tangential shear/slip force so touching particles roll around each other
+                                const tx = -ny;
+                                const ty = nx;
+                                const shearDir = ((i + j) % 2 === 0 ? 1 : -1) * (0.35 + liquidHeat * 0.35);
+                                p1.vx += tx * shearDir;
+                                p1.vy += ty * shearDir;
+                                p2.vx -= tx * shearDir;
+                                p2.vy -= ty * shearDir;
+                            } else if (dist < minDist * 1.55) {
+                                // Short-range liquid cohesion keeps particles touching in a cohesive body
+                                const pull = 0.022;
+                                const nx = dx / dist;
+                                const ny = dy / dist;
+                                p1.vx += nx * pull;
+                                p1.vy += ny * pull;
+                                p2.vx -= nx * pull;
+                                p2.vy -= ny * pull;
+                            }
+                        }
+                    }
+                }
+
+            } else {
+                // GAS: Fast random straight-line motion filling the entire container with elastic collisions
+                const targetSpeed = 3.2 + ((temperature - 66) / 34) * 5.8;
+
+                particles.forEach(p => {
+                    // Gently regulate speed towards temperature target
+                    const currSpeed = Math.hypot(p.vx, p.vy) || 0.01;
+                    const newSpeed = currSpeed + (targetSpeed - currSpeed) * 0.05;
+                    p.vx = (p.vx / currSpeed) * newSpeed;
+                    p.vy = (p.vy / currSpeed) * newSpeed;
+
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.angle += p.vAngle;
+
+                    // Elastic wall bounces
+                    if (p.x - p.radius < leftBound) { p.x = leftBound + p.radius; p.vx = Math.abs(p.vx); }
+                    if (p.x + p.radius > rightBound) { p.x = rightBound - p.radius; p.vx = -Math.abs(p.vx); }
+                    if (p.y - p.radius < topBound) { p.y = topBound + p.radius; p.vy = Math.abs(p.vy); }
+                    if (p.y + p.radius > bottomBound) { p.y = bottomBound - p.radius; p.vy = -Math.abs(p.vy); }
+                });
+
+                // Elastic particle-particle collisions
+                for (let i = 0; i < particles.length; i++) {
+                    for (let j = i + 1; j < particles.length; j++) {
+                        const p1 = particles[i];
+                        const p2 = particles[j];
+                        const dx = p2.x - p1.x;
+                        const dy = p2.y - p1.y;
+                        const dist = Math.hypot(dx, dy) || 0.001;
+                        const minDist = p1.radius + p2.radius;
+
+                        if (dist < minDist) {
+                            const nx = dx / dist;
+                            const ny = dy / dist;
+                            const overlap = (minDist - dist) * 0.5;
+                            p1.x -= nx * overlap;
+                            p1.y -= ny * overlap;
+                            p2.x += nx * overlap;
+                            p2.y += ny * overlap;
+
+                            // Relative velocity along normal
+                            const dvx = p2.vx - p1.vx;
+                            const dvy = p2.vy - p1.vy;
+                            const dvn = dvx * nx + dvy * ny;
+
+                            if (dvn < 0) {
+                                p1.vx += dvn * nx;
+                                p1.vy += dvn * ny;
+                                p2.vx -= dvn * nx;
+                                p2.vy -= dvn * ny;
+                                p1.vAngle = (Math.random() - 0.5) * 0.12;
+                                p2.vAngle = (Math.random() - 0.5) * 0.12;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- 13. HIGH-CONTRAST CLASSROOM CANVAS RENDERING ---
+        function drawBondLine(context, x1, y1, x2, y2) {
+            context.save();
+            context.beginPath();
+            context.moveTo(x1, y1);
+            context.lineTo(x2, y2);
+            context.lineCap = 'round';
+
+            if (strongBonds) {
+                // High-contrast glowing chemical bond bar
+                context.lineWidth = 10;
+                context.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+                context.stroke();
+
+                context.lineWidth = 5;
+                context.strokeStyle = '#f8fafc';
+                context.stroke();
+            } else {
+                context.lineWidth = 4;
+                context.strokeStyle = 'rgba(148, 163, 184, 0.6)';
+                context.stroke();
+            }
+            context.restore();
+        }
+
+        function drawAtomSphere(context, x, y, elObj, displaySymbol) {
+            const r = elObj.radius;
+
+            context.save();
+            // Soft drop shadow for 3D depth
+            context.beginPath();
+            context.arc(x, y + 2, r, 0, Math.PI * 2);
+            context.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            context.fill();
+
+            // 3D Radial Gradient Sphere
+            const grad = context.createRadialGradient(
+                x - r * 0.32, y - r * 0.32, r * 0.1,
+                x, y, r
+            );
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.28, elObj.color);
+            grad.addColorStop(1, shadeColor(elObj.color, -38));
+
+            context.beginPath();
+            context.arc(x, y, r, 0, Math.PI * 2);
+            context.fillStyle = grad;
+            context.fill();
+
+            // Crisp rim border so touching spheres remain distinct on projectors
+            context.lineWidth = 1.8;
+            context.strokeStyle = 'rgba(15, 23, 42, 0.75)';
+            context.stroke();
+
+            // Chemical Symbol Label
+            if (displaySymbol) {
+                context.fillStyle = elObj.textColor;
+                context.font = `900 ${Math.round(r * 0.85)}px Inter, sans-serif`;
+                context.textAlign = 'center';
+                context.textBaseline = 'middle';
+                context.fillText(elObj.symbol, x, y + 0.5);
+            }
+            context.restore();
+        }
+
+        function shadeColor(hex, percent) {
+            let num = parseInt(hex.replace('#', ''), 16);
+            let amt = Math.round(2.55 * percent);
+            let R = (num >> 16) + amt;
+            let G = (num >> 8 & 0x00FF) + amt;
+            let B = (num & 0x0000FF) + amt;
+            return '#' + (
+                0x1000000 +
+                (R < 255 ? (R < 1 ? 0 : R) : 255) * 0x10000 +
+                (G < 255 ? (G < 1 ? 0 : G) : 255) * 0x100 +
+                (B < 255 ? (B < 1 ? 0 : B) : 255)
+            ).toString(16).slice(1);
+        }
+
+        function renderChamber() {
+            ctx.clearRect(0, 0, width, height);
+
+            // Subtle laboratory grid lines in background
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.04)';
+            ctx.lineWidth = 1;
+            const gridSize = 48;
+            for (let gx = 0; gx < width; gx += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(gx, 0);
+                ctx.lineTo(gx, height);
+                ctx.stroke();
+            }
+            for (let gy = 0; gy < height; gy += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, gy);
+                ctx.lineTo(width, gy);
+                ctx.stroke();
+            }
+
+            // Draw each particle unit (bonds first, then atoms on top)
+            particles.forEach(p => {
+                const cos = Math.cos(p.angle);
+                const sin = Math.sin(p.angle);
+
+                // Compute world coordinates for every atom in this molecule/unit
+                const worldAtoms = p.atoms.map(a => ({
+                    el: ELEMENTS[a.el],
+                    wx: p.x + (a.dx * cos - a.dy * sin),
+                    wy: p.y + (a.dx * sin + a.dy * cos)
+                }));
+
+                // 1. Draw chemical bonds inside this molecule/compound
+                p.bonds.forEach(([i, j]) => {
+                    drawBondLine(
+                        ctx,
+                        worldAtoms[i].wx, worldAtoms[i].wy,
+                        worldAtoms[j].wx, worldAtoms[j].wy
+                    );
+                });
+
+                // 2. Draw atom spheres
+                worldAtoms.forEach(wa => {
+                    drawAtomSphere(ctx, wa.wx, wa.wy, wa.el, showLabels);
+                });
+            });
+        }
+
+        function simulationLoop(timestamp) {
+            updatePhysics(timestamp);
+            renderChamber();
+            requestAnimationFrame(simulationLoop);
+        }
+
+        // Start simulation when DOM is ready
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
