@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AQA GCSE Chemistry: Extraction of Aluminium by Electrolysis</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #FFFFFF;
+      font-family: 'Inter', sans-serif;
+      color: #0F172A;
+    }
+    .font-mono-chem {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom subtle scrollbars only if strictly needed on tiny screens */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* High-visibility classroom button transitions */
+    .btn-step {
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .btn-step:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body class="bg-white text-slate-900 flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- TOP HEADER BAR -->
+  <header class="w-full bg-white border-b-2 border-slate-200 px-5 py-2.5 flex items-center justify-between shrink-0 z-10">
+    <div class="flex items-center gap-3">
+      <div class="bg-blue-600 text-white font-extrabold px-3 py-1 rounded-lg text-sm tracking-wide shadow-sm">
+        AQA GCSE CHEMISTRY
+      </div>
+      <h1 class="text-xl lg:text-2xl font-extrabold text-slate-900 tracking-tight">
+        Extraction of Aluminium by Electrolysis
+      </h1>
+    </div>
+
+    <!-- Teacher Cold-Calling & Classroom Controls -->
+    <div class="flex items-center gap-2.5">
+      <button id="toggleLabelsBtn" onclick="toggleLabels()" class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 font-bold text-sm text-slate-800 transition cursor-pointer shadow-sm" title="Hide or show diagram labels for class questioning">
+        <span id="labelsDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+        <span>Labels: <strong id="labelsStatus">ON</strong></span>
+      </button>
+
+      <button id="toggleEqBtn" onclick="toggleEquations()" class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 font-bold text-sm text-slate-800 transition cursor-pointer shadow-sm" title="Hide or show half-equations for class questioning">
+        <span id="eqDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+        <span>Half-Equations: <strong id="eqStatus">ON</strong></span>
+      </button>
+
+      <button id="replaceElectrodesBtn" onclick="replaceElectrodes()" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border-2 border-amber-400 bg-amber-50 hover:bg-amber-100 font-bold text-sm text-amber-900 transition cursor-pointer shadow-sm" title="Replace worn-down positive carbon electrodes">
+        <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span>Replace Electrodes</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- STEP NAVIGATION TABS -->
+  <nav class="w-full bg-slate-50 border-b border-slate-200 px-5 py-2 flex items-center justify-between gap-2 shrink-0">
+    <div id="stepTabs" class="grid grid-cols-6 gap-2 w-full">
+      <!-- Populated dynamically by JS -->
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT WORKSPACE (Fits remaining viewport height cleanly) -->
+  <main class="flex-1 w-full grid grid-cols-12 gap-4 p-4 overflow-hidden bg-white">
+    
+    <!-- LEFT PANEL: INTERACTIVE HTML5 SIMULATION CANVAS (7 Columns) -->
+    <div class="col-span-12 lg:col-span-7 h-full flex flex-col bg-white rounded-2xl border-2 border-slate-200 shadow-sm relative overflow-hidden">
+      
+      <!-- Top Overlay: Temperature & Energy Gauge + Legend -->
+      <div class="w-full px-4 py-2.5 bg-slate-50/90 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+        <!-- Temperature Indicator -->
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5 bg-white px-3 py-1 rounded-xl border border-slate-300 shadow-xs">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Temp:</span>
+            <span id="tempDisplay" class="font-mono-chem text-base font-extrabold text-red-600">2050 °C</span>
+          </div>
+          <div class="hidden sm:flex items-center gap-1.5 bg-white px-3 py-1 rounded-xl border border-slate-300 shadow-xs">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Energy Cost:</span>
+            <span id="energyDisplay" class="text-xs font-extrabold px-2 py-0.5 rounded-md bg-red-100 text-red-700">VERY HIGH</span>
+          </div>
+        </div>
+
+        <!-- Particle Key / Legend -->
+        <div class="flex items-center gap-3 text-xs font-bold text-slate-700">
+          <div class="flex items-center gap-1.5">
+            <span class="w-3.5 h-3.5 rounded-full bg-orange-500 border border-orange-700 inline-block shadow-xs"></span>
+            <span>Al³⁺ Ion</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3.5 h-3.5 rounded-full bg-sky-500 border border-sky-700 inline-block shadow-xs"></span>
+            <span>O²⁻ Ion</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3.5 h-3.5 rounded-full bg-emerald-500 border border-emerald-700 inline-block shadow-xs"></span>
+            <span>O₂ / CO₂ Gas</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3.5 h-3.5 rounded-full bg-yellow-400 border border-yellow-600 inline-block shadow-xs"></span>
+            <span>e⁻ Electron</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas Container -->
+      <div id="canvasWrapper" class="flex-1 w-full h-full relative bg-white">
+        <canvas id="simCanvas" class="w-full h-full block"></canvas>
+      </div>
+
+      <!-- Bottom Quick Status Bar inside Canvas Card -->
+      <div class="w-full px-4 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs font-semibold text-slate-600 shrink-0">
+        <div id="electrolyteBanner" class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+          <span>Electrolyte: <strong class="text-slate-900">Pure Molten Aluminium Oxide (Al₂O₃)</strong></span>
+        </div>
+        <div id="electrodeWearStatus" class="flex items-center gap-2">
+          <span>Positive Electrodes Integrity:</span>
+          <div class="w-24 h-2.5 bg-slate-200 rounded-full overflow-hidden border border-slate-300">
+            <div id="wearBar" class="h-full bg-slate-800 transition-all duration-300" style="width: 100%;"></div>
+          </div>
+          <span id="wearPct" class="font-mono-chem font-bold text-slate-800">100%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: STEP-BY-STEP EXPLANATION & EQUATIONS (5 Columns) -->
+    <div class="col-span-12 lg:col-span-5 h-full flex flex-col justify-between bg-white rounded-2xl border-2 border-slate-200 p-5 shadow-sm overflow-hidden">
+      
+      <!-- Step Header & Key Concept -->
+      <div class="flex flex-col gap-3 overflow-y-auto no-scrollbar pr-1">
+        <div class="flex items-center justify-between">
+          <span id="stepBadge" class="px-3 py-1 rounded-lg bg-blue-100 text-blue-800 font-extrabold text-xs uppercase tracking-wider">
+            Step 1 of 6
+          </span>
+          <span id="examFocusBadge" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs">
+            AQA Spec 4.4.3.3
+          </span>
+        </div>
+
+        <h2 id="stepTitle" class="text-2xl font-extrabold text-slate-900 leading-tight">
+          Bauxite Ore & Aluminium Oxide
+        </h2>
+
+        <!-- Clear Classroom Bullet Points -->
+        <div id="stepBullets" class="space-y-2.5 text-base text-slate-700 leading-snug font-medium">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Equations Box (Toggleable for Cold-Calling) -->
+        <div id="equationsContainer" class="mt-2 p-3.5 rounded-xl bg-slate-50 border-2 border-slate-200 transition-all">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Chemical Equations & Processes</span>
+            <span id="eqHiddenNotice" class="hidden text-xs font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded">Hidden for Class Questioning</span>
+          </div>
+          <div id="equationsContent" class="space-y-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Teacher Key Takeaway / Exam Tip Box -->
+        <div id="examTipBox" class="p-3.5 rounded-xl bg-blue-50/80 border-l-4 border-blue-600 text-sm text-slate-800">
+          <div class="font-extrabold text-blue-900 text-xs uppercase tracking-wider mb-1">AQA Exam Key Point</div>
+          <p id="examTipText" class="font-medium leading-snug">
+            Aluminium is more reactive than carbon, so it cannot be extracted by reduction with carbon. Electrolysis must be used.
+          </p>
+        </div>
+      </div>
+
+      <!-- Bottom Playback & Step Navigation Controls -->
+      <div class="pt-3 mt-2 border-t-2 border-slate-100 flex items-center justify-between gap-2 shrink-0">
+        <button id="prevBtn" onclick="prevStep()" class="btn-step flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:pointer-events-none font-bold text-slate-800 text-sm cursor-pointer border border-slate-300">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span>Previous</span>
+        </button>
+
+        <button id="playPauseBtn" onclick="togglePlayPause()" class="btn-step flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm cursor-pointer shadow-sm">
+          <svg id="pauseIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/>
+          </svg>
+          <svg id="playIcon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+          <span id="playPauseText">Pause Animation</span>
+        </button>
+
+        <button id="nextBtn" onclick="nextStep()" class="btn-step flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:pointer-events-none font-bold text-white text-sm cursor-pointer shadow-sm">
+          <span>Next Step</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    /**
+     * AQA GCSE Chemistry: Extraction of Aluminium by Electrolysis
+     * Strictly avoids prohibited terminology; uses "Positive Electrodes" and "Negative Electrode" throughout.
+     */
+
+    // --- CURRICULUM STEP DATA ---
+    const STEPS = [
+      {
+        id: 0,
+        shortTitle: "1. Bauxite & Al₂O₃",
+        badge: "Step 1 of 6 • Raw Material",
+        title: "Bauxite Ore & Aluminium Oxide",
+        temp: 2050,
+        energyLabel: "EXTREMELY HIGH",
+        energyColor: "bg-red-100 text-red-700",
+        electrolyteText: "Pure Aluminium Oxide (Al₂O₃) — Solid / High Melting Point",
+        bullets: [
+          "Aluminium is extracted from <strong>bauxite</strong>, a naturally occurring ore containing <strong>aluminium oxide (Al₂O₃)</strong>.",
+          "Aluminium is <strong>more reactive than carbon</strong>, so it cannot be displaced using carbon in a blast furnace.",
+          "Instead, <strong>electrolysis</strong> is required, which means the ions must be free to move (molten).",
+          "However, pure aluminium oxide has a very high melting point of over <strong>2000 °C</strong>, requiring massive amounts of energy."
+        ],
+        equations: [
+          {
+            label: "Ionic Dissociation (when molten)",
+            formula: "Al₂O₃(l)  →  2Al³⁺(l)  +  3O²⁻(l)",
+            color: "text-slate-900"
+          }
+        ],
+        examTip: "Always state that aluminium is more reactive than carbon when explaining why electrolysis is used instead of reduction with carbon."
+      },
+      {
+        id: 1,
+        shortTitle: "2. Role of Cryolite",
+        badge: "Step 2 of 6 • Lowering Melting Point",
+        title: "Dissolving in Molten Cryolite",
+        temp: 950,
+        energyLabel: "REDUCED (~50% SAVED)",
+        energyColor: "bg-emerald-100 text-emerald-800",
+        electrolyteText: "Aluminium Oxide (Al₂O₃) dissolved in Molten Cryolite",
+        bullets: [
+          "To save energy and money, purified aluminium oxide is dissolved in <strong>molten cryolite</strong>.",
+          "Cryolite lowers the melting point / operating temperature of the mixture from over 2000 °C down to about <strong>950 °C</strong>.",
+          "This significantly <strong>reduces the energy required</strong> to keep the electrolyte molten, lowering electricity costs.",
+          "The molten mixture allows <strong>Al³⁺</strong> and <strong>O²⁻</strong> ions to move freely and conduct electricity."
+        ],
+        equations: [
+          {
+            label: "Operating Conditions",
+            formula: "Al₂O₃ + Molten Cryolite  →  Operating Temp ≈ 950 °C",
+            color: "text-blue-700"
+          }
+        ],
+        examTip: "In AQA exams, say cryolite 'lowers the melting point of the mixture' (avoid saying it lowers the melting point of aluminium oxide itself)."
+      },
+      {
+        id: 2,
+        shortTitle: "3. Cell & Ion Movement",
+        badge: "Step 3 of 6 • Electrolysis Cell",
+        title: "Electrodes & Ion Migration",
+        temp: 950,
+        energyLabel: "ACTIVE ELECTROLYSIS",
+        energyColor: "bg-blue-100 text-blue-800",
+        electrolyteText: "Molten Al₂O₃ / Cryolite Mixture (950 °C)",
+        bullets: [
+          "The electrolysis cell is a steel tank lined with <strong>graphite (carbon)</strong>, which acts as the <strong>Negative Electrode</strong>.",
+          "Large blocks of <strong>graphite (carbon)</strong> are suspended in the molten mixture to act as the <strong>Positive Electrodes</strong>.",
+          "Oppositely charged ions are attracted to each electrode:",
+          "• Positively charged <strong>aluminium ions (Al³⁺)</strong> move towards the <strong>Negative Electrode</strong> lining.<br>• Negatively charged <strong>oxide ions (O²⁻)</strong> move towards the <strong>Positive Electrodes</strong>."
+        ],
+        equations: [
+          {
+            label: "Attraction of Opposite Charges",
+            formula: "Al³⁺ → Negative Electrode   |   O²⁻ → Positive Electrodes",
+            color: "text-slate-900"
+          }
+        ],
+        examTip: "Both the positive electrodes and the negative electrode lining are made of graphite (carbon) because it conducts electricity and has a high melting point."
+      },
+      {
+        id: 3,
+        shortTitle: "4. Negative Electrode",
+        badge: "Step 4 of 6 • Reduction",
+        title: "Formation of Molten Aluminium",
+        temp: 950,
+        energyLabel: "ACTIVE ELECTROLYSIS",
+        energyColor: "bg-blue-100 text-blue-800",
+        electrolyteText: "Molten Al₂O₃ / Cryolite Mixture (950 °C)",
+        bullets: [
+          "At the <strong>Negative Electrode</strong> (the carbon lining), positively charged <strong>Al³⁺ ions gain 3 electrons</strong>.",
+          "Gaining electrons is <strong>reduction</strong> (OIL RIG: Reduction Is Gain of electrons).",
+          "Each Al³⁺ ion becomes a neutral <strong>aluminium atom (Al)</strong>.",
+          "Because the cell is at 950 °C (above aluminium's melting point of 660 °C), <strong>molten aluminium</strong> collects at the bottom of the tank and is siphoned/tapped off."
+        ],
+        equations: [
+          {
+            label: "Half-Equation at the Negative Electrode (Reduction)",
+            formula: "Al³⁺  +  3e⁻  →  Al",
+            color: "text-orange-700"
+          }
+        ],
+        examTip: "Make sure the charges balance in the half-equation: one Al³⁺ ion needs 3 negatively charged electrons (3e⁻) to form a neutral Al atom."
+      },
+      {
+        id: 4,
+        shortTitle: "5. Positive Electrodes",
+        badge: "Step 5 of 6 • Oxidation & Electrode Wear",
+        title: "Oxygen Gas & Wearing of Positive Electrodes",
+        temp: 950,
+        energyLabel: "ELECTRODES WEARING",
+        energyColor: "bg-amber-100 text-amber-800",
+        electrolyteText: "Molten Al₂O₃ / Cryolite Mixture (950 °C)",
+        bullets: [
+          "At the <strong>Positive Electrodes</strong>, negatively charged <strong>O²⁻ ions lose 2 electrons</strong> to form neutral oxygen atoms, which pair up to form <strong>oxygen gas (O₂)</strong>.",
+          "Losing electrons is <strong>oxidation</strong> (OIL RIG: Oxidation Is Loss of electrons).",
+          "<strong>Why the Positive Electrodes wear away:</strong> Because the cell is very hot (~950 °C), the oxygen produced reacts with the <strong>carbon</strong> positive electrodes.",
+          "This reaction produces <strong>carbon dioxide gas (CO₂)</strong>, gradually burning away the carbon blocks so they must be <strong>regularly replaced</strong>."
+        ],
+        equations: [
+          {
+            label: "Half-Equation at the Positive Electrodes (Oxidation)",
+            formula: "2O²⁻  →  O₂  +  4e⁻    (or   2O²⁻ − 4e⁻ → O₂)",
+            color: "text-sky-700"
+          },
+          {
+            label: "Reaction Wearing Away the Carbon Positive Electrodes",
+            formula: "C(s)  +  O₂(g)  →  CO₂(g)",
+            color: "text-emerald-700"
+          }
+        ],
+        examTip: "A classic 3-mark AQA question: 'Explain why the positive electrodes must be continually replaced.' State: (1) Oxygen is produced at the positive electrodes, (2) it reacts with the carbon/graphite electrodes (at high temperature), (3) forming carbon dioxide gas."
+      },
+      {
+        id: 5,
+        shortTitle: "6. Full Summary",
+        badge: "Step 6 of 6 • Complete Overview",
+        title: "Complete Process & Balanced Equations",
+        temp: 950,
+        energyLabel: "CONTINUOUS PROCESS",
+        energyColor: "bg-indigo-100 text-indigo-800",
+        electrolyteText: "Continuous Extraction: Al₂O₃ + Cryolite (950 °C)",
+        bullets: [
+          "<strong>Cryolite:</strong> Dissolves Al₂O₃ to lower the operating temperature to ~950 °C, saving energy and costs.",
+          "<strong>Negative Electrode (Carbon lining):</strong> Al³⁺ ions gain electrons (reduction) to form molten aluminium metal at the base.",
+          "<strong>Positive Electrodes (Carbon blocks):</strong> O²⁻ ions lose electrons (oxidation) to form oxygen gas.",
+          "<strong>Electrode Maintenance:</strong> Oxygen reacts with hot carbon positive electrodes (C + O₂ → CO₂), wearing them away so they need regular replacement."
+        ],
+        equations: [
+          {
+            label: "Overall Balanced Symbol Equation",
+            formula: "2Al₂O₃(l)  →  4Al(l)  +  3O₂(g)",
+            color: "text-slate-900"
+          },
+          {
+            label: "Negative Electrode (Reduction) & Positive Electrodes (Oxidation)",
+            formula: "Al³⁺ + 3e⁻ → Al    |    2O²⁻ → O₂ + 4e⁻",
+            color: "text-blue-700"
+          }
+        ],
+        examTip: "Check the overall balanced equation: 2Al₂O₃ produces 4Al and 3O₂. Remember that high electricity demand makes aluminium expensive to extract."
+      }
+    ];
+
+    // --- GLOBAL STATE ---
+    let currentStep = 0;
+    let isPlaying = true;
+    let showLabels = true;
+    let showEquations = true;
+    let electrodeWear = 1.0; // 1.0 = 100% intact, 0.35 = heavily worn
+    let displayedTemp = 2050;
+    let animTime = 0;
+    let lastTimestamp = 0;
+
+    // --- PARTICLE & ANIMATION ENTITIES ---
+    const ions = [];
+    const gasBubbles = [];
+    const sparks = [];
+    const tappedDrops = [];
+
+    // Canvas setup
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = 800;
+    let H = 500;
+
+    // --- INITIALIZATION ---
+    function init() {
+      buildStepTabs();
+      initParticles();
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+      updateUI();
+      requestAnimationFrame(animationLoop);
+    }
+
+    function resizeCanvas() {
+      const wrapper = document.getElementById('canvasWrapper');
+      const rect = wrapper.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      W = rect.width;
+      H = rect.height;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function buildStepTabs() {
+      const container = document.getElementById('stepTabs');
+      container.innerHTML = '';
+      STEPS.forEach((step, idx) => {
+        const btn = document.createElement('button');
+        btn.id = `tab-${idx}`;
+        btn.onclick = () => goToStep(idx);
+        btn.className = 'py-2 px-2 rounded-xl text-xs sm:text-sm font-bold text-center truncate transition cursor-pointer border-2';
+        btn.textContent = step.shortTitle;
+        container.appendChild(btn);
+      });
+    }
+
+    // --- NAVIGATION & CONTROLS ---
+    function goToStep(idx) {
+      currentStep = idx;
+      if (currentStep === 4 && electrodeWear < 0.5) {
+        // Give students a fresh view of wearing down when entering step 5 if already depleted
+        electrodeWear = 0.95;
+      }
+      updateUI();
+    }
+
+    function nextStep() {
+      if (currentStep < STEPS.length - 1) {
+        goToStep(currentStep + 1);
+      }
+    }
+
+    function prevStep() {
+      if (currentStep > 0) {
+        goToStep(currentStep - 1);
+      }
+    }
+
+    function togglePlayPause() {
+      isPlaying = !isPlaying;
+      const pauseIcon = document.getElementById('pauseIcon');
+      const playIcon = document.getElementById('playIcon');
+      const text = document.getElementById('playPauseText');
+      if (isPlaying) {
+        pauseIcon.classList.remove('hidden');
+        playIcon.classList.add('hidden');
+        text.textContent = 'Pause Animation';
+      } else {
+        pauseIcon.classList.add('hidden');
+        playIcon.classList.remove('hidden');
+        text.textContent = 'Resume Animation';
+      }
+    }
+
+    function toggleLabels() {
+      showLabels = !showLabels;
+      document.getElementById('labelsStatus').textContent = showLabels ? 'ON' : 'OFF';
+      const dot = document.getElementById('labelsDot');
+      dot.className = showLabels ? 'w-2.5 h-2.5 rounded-full bg-emerald-500' : 'w-2.5 h-2.5 rounded-full bg-slate-400';
+    }
+
+    function toggleEquations() {
+      showEquations = !showEquations;
+      document.getElementById('eqStatus').textContent = showEquations ? 'ON' : 'OFF';
+      const dot = document.getElementById('eqDot');
+      dot.className = showEquations ? 'w-2.5 h-2.5 rounded-full bg-emerald-500' : 'w-2.5 h-2.5 rounded-full bg-slate-400';
+      updateEquationsVisibility();
+    }
+
+    function updateEquationsVisibility() {
+      const content = document.getElementById('equationsContent');
+      const notice = document.getElementById('eqHiddenNotice');
+      if (showEquations) {
+        content.classList.remove('hidden');
+        notice.classList.add('hidden');
+      } else {
+        content.classList.add('hidden');
+        notice.classList.remove('hidden');
+      }
+    }
+
+    function replaceElectrodes() {
+      electrodeWear = 1.0;
+      // Add visual sparkle on electrodes
+      for (let i = 0; i < 18; i++) {
+        sparks.push({
+          x: W * (0.28 + Math.random() * 0.44),
+          y: H * (0.25 + Math.random() * 0.25),
+          vx: (Math.random() - 0.5) * 3,
+          vy: (Math.random() - 0.5) * 3,
+          life: 1.0,
+          color: '#3B82F6'
+        });
+      }
+      updateWearUI();
+    }
+
+    function updateWearUI() {
+      const pct = Math.round(electrodeWear * 100);
+      document.getElementById('wearPct').textContent = `${pct}%`;
+      const bar = document.getElementById('wearBar');
+      bar.style.width = `${pct}%`;
+      if (pct > 65) {
+        bar.className = 'h-full bg-slate-800 transition-all duration-300';
+      } else if (pct > 45) {
+        bar.className = 'h-full bg-amber-500 transition-all duration-300';
+      } else {
+        bar.className = 'h-full bg-red-600 transition-all duration-300';
+      }
+    }
+
+    function updateUI() {
+      const step = STEPS[currentStep];
+
+      // Update Tab styles
+      STEPS.forEach((_, idx) => {
+        const tab = document.getElementById(`tab-${idx}`);
+        if (idx === currentStep) {
+          tab.className = 'py-2 px-2 rounded-xl text-xs sm:text-sm font-extrabold text-center truncate transition cursor-pointer border-2 bg-blue-600 text-white border-blue-600 shadow-sm';
+        } else if (idx < currentStep) {
+          tab.className = 'py-2 px-2 rounded-xl text-xs sm:text-sm font-bold text-center truncate transition cursor-pointer border-2 bg-blue-50 text-blue-900 border-blue-200 hover:bg-blue-100';
+        } else {
+          tab.className = 'py-2 px-2 rounded-xl text-xs sm:text-sm font-bold text-center truncate transition cursor-pointer border-2 bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
+        }
+      });
+
+      // Update Right Panel Content
+      document.getElementById('stepBadge').textContent = step.badge;
+      document.getElementById('stepTitle').textContent = step.title;
+
+      const bulletsEl = document.getElementById('stepBullets');
+      bulletsEl.innerHTML = step.bullets.map(b => `
+        <div class="flex items-start gap-2.5">
+          <span class="w-2 h-2 rounded-full bg-blue-600 mt-2 shrink-0"></span>
+          <p class="m-0">${b}</p>
+        </div>
+      `).join('');
+
+      const eqEl = document.getElementById('equationsContent');
+      eqEl.innerHTML = step.equations.map(eq => `
+        <div class="bg-white p-2.5 rounded-lg border border-slate-200">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">${eq.label}</div>
+          <div class="font-mono-chem text-sm sm:text-base font-extrabold ${eq.color}">${eq.formula}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('examTipText').textContent = step.examTip;
+
+      // Update Top Status Badges
+      const energyEl = document.getElementById('energyDisplay');
+      energyEl.textContent = step.energyLabel;
+      energyEl.className = `text-xs font-extrabold px-2 py-0.5 rounded-md ${step.energyColor}`;
+
+      document.getElementById('electrolyteBanner').innerHTML = `
+        <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+        <span>State: <strong class="text-slate-900">${step.electrolyteText}</strong></span>
+      `;
+
+      // Update Prev/Next Buttons
+      document.getElementById('prevBtn').disabled = currentStep === 0;
+      document.getElementById('nextBtn').disabled = currentStep === STEPS.length - 1;
+
+      updateEquationsVisibility();
+    }
+
+    // --- PARTICLE SIMULATION SETUP ---
+    function initParticles() {
+      ions.length = 0;
+      // Create 16 Al3+ ions and 24 O2- ions (2:3 stoichiometric ratio!)
+      for (let i = 0; i < 16; i++) {
+        ions.push({
+          type: 'Al',
+          rx: 0.22 + Math.random() * 0.56, // normalized x inside tank
+          ry: 0.42 + Math.random() * 0.34, // normalized y inside electrolyte
+          vx: (Math.random() - 0.5) * 0.002,
+          vy: (Math.random() - 0.5) * 0.002,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+      for (let i = 0; i < 24; i++) {
+        ions.push({
+          type: 'O',
+          rx: 0.22 + Math.random() * 0.56,
+          ry: 0.42 + Math.random() * 0.34,
+          vx: (Math.random() - 0.5) * 0.002,
+          vy: (Math.random() - 0.5) * 0.002,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    // --- MAIN ANIMATION LOOP ---
+    function animationLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+      lastTimestamp = timestamp;
+
+      // Smoothly animate temperature readout
+      const targetTemp = STEPS[currentStep].temp;
+      displayedTemp += (targetTemp - displayedTemp) * 0.08;
+      const tempEl = document.getElementById('tempDisplay');
+      const roundedTemp = Math.round(displayedTemp);
+      tempEl.textContent = `${roundedTemp} °C`;
+      tempEl.className = roundedTemp > 1400
+        ? 'font-mono-chem text-base font-extrabold text-red-600'
+        : 'font-mono-chem text-base font-extrabold text-emerald-700';
+
+      if (isPlaying) {
+        animTime += dt;
+        updateSimulation(dt);
+      }
+
+      drawScene();
+      requestAnimationFrame(animationLoop);
+    }
+
+    function updateSimulation(dt) {
+      // Geometry coordinates in normalized units matching drawScene
+      const tankLeft = 0.16;
+      const tankRight = 0.84;
+      const liningThick = 0.032;
+      const innerLeft = tankLeft + liningThick;
+      const innerRight = tankRight - liningThick;
+      const liqTop = 0.38;
+      const moltenAlTop = 0.77;
+
+      // Positive electrodes X centers
+      const posElectrodesX = [0.33, 0.50, 0.67];
+      const posHalfW = 0.042;
+      const posTop = 0.16;
+      const basePosBottom = 0.55;
+      const currentPosBottom = posTop + (basePosBottom - posTop) * (0.45 + 0.55 * electrodeWear);
+
+      // Step-specific wearing of Positive Electrodes (Steps 4 and 5)
+      if (currentStep === 4 || currentStep === 5) {
+        if (electrodeWear > 0.35) {
+          electrodeWear -= dt * 0.022;
+          if (Math.random() < 0.35) updateWearUI();
+        }
+      }
+
+      // Update Ions
+      ions.forEach(ion => {
+        if (currentStep === 0) {
+          // Step 1: Solid crystal lattice vibration (Al2O3 packed tightly before melting)
+          const idx = ions.indexOf(ion);
+          const col = idx % 8;
+          const row = Math.floor(idx / 8);
+          const targetX = 0.32 + col * 0.05;
+          const targetY = 0.52 + row * 0.045;
+          ion.rx += (targetX - ion.rx) * 0.08 + Math.sin(animTime * 18 + ion.phase) * 0.0012;
+          ion.ry += (targetY - ion.ry) * 0.08 + Math.cos(animTime * 18 + ion.phase) * 0.0012;
+          return;
+        }
+
+        if (currentStep === 1) {
+          // Step 2: Molten cryolite mixture - free random thermal motion
+          ion.vx += (Math.random() - 0.5) * 0.0015;
+          ion.vy += (Math.random() - 0.5) * 0.0015;
+          ion.vx *= 0.96;
+          ion.vy *= 0.96;
+          ion.rx += ion.vx;
+          ion.ry += ion.vy;
+        } else {
+          // Steps 2, 3, 4, 5: Directed migration towards electrodes
+          if (ion.type === 'Al') {
+            // Al3+ migrates towards the Negative Electrode (bottom & side carbon lining)
+            const attractBottom = (currentStep === 3 || currentStep === 5) ? 1.4 : 0.8;
+            ion.vy += 0.00055 * attractBottom;
+            // Slight pull to nearest wall or bottom
+            if (ion.rx < 0.32) ion.vx -= 0.00025;
+            else if (ion.rx > 0.68) ion.vx += 0.00025;
+            else ion.vx += (Math.random() - 0.5) * 0.0008;
+
+            ion.vx *= 0.94;
+            ion.vy *= 0.94;
+            ion.rx += ion.vx;
+            ion.ry += ion.vy;
+
+            // Check arrival at Negative Electrode (bottom molten Al pool or side lining)
+            const hitBottom = ion.ry >= moltenAlTop - 0.015;
+            const hitLeft = ion.rx <= innerLeft + 0.015 && ion.ry > liqTop + 0.04;
+            const hitRight = ion.rx >= innerRight - 0.015 && ion.ry > liqTop + 0.04;
+
+            if (hitBottom || hitLeft || hitRight) {
+              if (currentStep >= 3) {
+                // Spawn electron transfer spark (Reduction: Al3+ + 3e- -> Al)
+                sparks.push({
+                  x: ion.rx * W,
+                  y: ion.ry * H,
+                  vx: (Math.random() - 0.5) * 2.5,
+                  vy: -Math.random() * 2,
+                  life: 1.0,
+                  color: '#FACC15'
+                });
+              }
+              // Respawn ion in bulk electrolyte
+              ion.rx = 0.25 + Math.random() * 0.50;
+              ion.ry = liqTop + 0.04 + Math.random() * 0.14;
+              ion.vx = 0;
+              ion.vy = 0;
+            }
+          } else {
+            // O2- migrates towards the nearest Positive Electrode
+            let nearestX = posElectrodesX[0];
+            let minDist = Math.abs(ion.rx - posElectrodesX[0]);
+            for (let k = 1; k < posElectrodesX.length; k++) {
+              const d = Math.abs(ion.rx - posElectrodesX[k]);
+              if (d < minDist) {
+                minDist = d;
+                nearestX = posElectrodesX[k];
+              }
+            }
+
+            const pullStrength = (currentStep === 4 || currentStep === 5) ? 1.4 : 0.85;
+            ion.vx += (nearestX - ion.rx) * 0.0032 * pullStrength;
+            const targetY = Math.min(currentPosBottom - 0.02, liqTop + 0.08);
+            ion.vy += (targetY - ion.ry) * 0.0025 * pullStrength;
+
+            ion.vx *= 0.92;
+            ion.vy *= 0.92;
+            ion.rx += ion.vx;
+            ion.ry += ion.vy;
+
+            // Check arrival at Positive Electrode surface
+            if (Math.abs(ion.rx - nearestX) < posHalfW + 0.012 && ion.ry <= currentPosBottom + 0.01 && ion.ry >= liqTop) {
+              if (currentStep >= 4 || currentStep === 2) {
+                // Spawn Oxygen or CO2 bubble
+                const isCarbonDioxide = (currentStep === 4 || currentStep === 5) && Math.random() < 0.65;
+                gasBubbles.push({
+                  rx: nearestX + (Math.random() < 0.5 ? -posHalfW - 0.008 : posHalfW + 0.008),
+                  ry: ion.ry,
+                  vy: -0.0035 - Math.random() * 0.002,
+                  type: isCarbonDioxide ? 'CO2' : 'O2',
+                  size: isCarbonDioxide ? 6.5 : 5
+                });
+
+                if (currentStep >= 4) {
+                  sparks.push({
+                    x: ion.rx * W,
+                    y: ion.ry * H,
+                    vx: (Math.random() - 0.5) * 2.5,
+                    vy: -Math.random() * 2,
+                    life: 1.0,
+                    color: '#38BDF8'
+                  });
+                }
+              }
+              // Respawn ion in lower bulk electrolyte
+              ion.rx = 0.22 + Math.random() * 0.56;
+              ion.ry = 0.62 + Math.random() * 0.12;
+              ion.vx = 0;
+              ion.vy = 0;
+            }
+          }
+        }
+
+        // Keep all ions bounded inside electrolyte
+        if (ion.rx < innerLeft + 0.015) { ion.rx = innerLeft + 0.015; ion.vx *= -0.5; }
+        if (ion.rx > innerRight - 0.015) { ion.rx = innerRight - 0.015; ion.vx *= -0.5; }
+        if (ion.ry < liqTop + 0.02) { ion.ry = liqTop + 0.02; ion.vy *= -0.5; }
+        if (ion.ry > moltenAlTop - 0.015) { ion.ry = moltenAlTop - 0.015; ion.vy *= -0.5; }
+      });
+
+      // Update Gas Bubbles rising from Positive Electrodes
+      for (let i = gasBubbles.length - 1; i >= 0; i--) {
+        const b = gasBubbles[i];
+        b.ry += b.vy;
+        b.rx += Math.sin(animTime * 10 + i) * 0.0008;
+        if (b.ry < 0.24) {
+          gasBubbles.splice(i, 1);
+        }
+      }
+
+      // Update Sparks
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.life -= dt * 2.4;
+        if (s.life <= 0) sparks.splice(i, 1);
+      }
+
+      // Tapping off molten aluminium in Step 3 & Step 5
+      if ((currentStep === 3 || currentStep === 5) && Math.random() < 0.28) {
+        tappedDrops.push({
+          rx: 0.875,
+          ry: 0.825,
+          vx: 0.0012 + Math.random() * 0.0006,
+          vy: 0.002 + Math.random() * 0.002
+        });
+      }
+      for (let i = tappedDrops.length - 1; i >= 0; i--) {
+        const d = tappedDrops[i];
+        d.rx += d.vx;
+        d.vy += 0.0004;
+        d.ry += d.vy;
+        if (d.ry > 0.94) tappedDrops.splice(i, 1);
+      }
+    }
+
+    // --- CANVAS RENDERING ---
+    function drawScene() {
+      // Pure bright white classroom background
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle architectural grid dots for scientific feel
+      ctx.fillStyle = '#F1F5F9';
+      for (let gx = 24; gx < W; gx += 28) {
+        for (let gy = 24; gy < H; gy += 28) {
+          ctx.beginPath();
+          ctx.arc(gx, gy, 1.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Normalized geometry converted to pixels
+      const tankX = W * 0.16;
+      const tankW = W * 0.68;
+      const tankY = H * 0.34;
+      const tankH = H * 0.54;
+      const lining = W * 0.032;
+
+      const innerX = tankX + lining;
+      const innerW = tankW - lining * 2;
+      const innerY = tankY;
+      const innerH = tankH - lining;
+
+      // 1. DRAW DC POWER SUPPLY & WIRES AT TOP
+      drawPowerSupplyAndWires(tankX, tankW, tankY, lining);
+
+      // 2. DRAW ELECTROLYTE OR SOLID BAUXITE/AL2O3
+      const liqY = H * 0.38;
+      const moltenAlY = H * 0.77;
+
+      if (currentStep === 0) {
+        // Step 1: Solid Al2O3 mound in tank (not yet dissolved in cryolite)
+        ctx.fillStyle = '#F8FAFC';
+        ctx.fillRect(innerX, innerY, innerW, innerH);
+
+        // Draw crystalline mound of white aluminium oxide powder/solid
+        ctx.beginPath();
+        ctx.moveTo(innerX + innerW * 0.12, innerY + innerH);
+        ctx.quadraticCurveTo(innerX + innerW * 0.5, innerY + innerH * 0.25, innerX + innerW * 0.88, innerY + innerH);
+        ctx.closePath();
+        ctx.fillStyle = '#E2E8F0';
+        ctx.fill();
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Heater flame icons underneath tank showing high heat needed (>2000°C)
+        drawHeatWaves(tankX + tankW * 0.25, tankY + tankH + 14, 5, '#EF4444');
+      } else {
+        // Steps 2-6: Molten Al2O3 + Cryolite electrolyte bath
+        const grad = ctx.createLinearGradient(0, liqY, 0, moltenAlY);
+        grad.addColorStop(0, '#FEF3C7'); // Warm amber/gold molten cryolite
+        grad.addColorStop(1, '#FDE68A');
+        ctx.fillStyle = grad;
+        ctx.fillRect(innerX, liqY, innerW, moltenAlY - liqY);
+
+        // Animated liquid surface wave
+        ctx.beginPath();
+        ctx.moveTo(innerX, liqY);
+        for (let x = 0; x <= innerW; x += 10) {
+          const wave = Math.sin(x * 0.04 + animTime * 3.5) * 2.5;
+          ctx.lineTo(innerX + x, liqY + wave);
+        }
+        ctx.lineTo(innerX + innerW, liqY + 8);
+        ctx.lineTo(innerX, liqY + 8);
+        ctx.closePath();
+        ctx.fillStyle = '#FCD34D';
+        ctx.fill();
+
+        // Gentle heat waves (950°C)
+        drawHeatWaves(tankX + tankW * 0.30, tankY + tankH + 14, 4, '#F59E0B');
+      }
+
+      // 3. DRAW MOLTEN ALUMINIUM LAYER AT BOTTOM (Steps 2-6)
+      if (currentStep >= 1) {
+        const alGrad = ctx.createLinearGradient(0, moltenAlY, 0, innerY + innerH);
+        alGrad.addColorStop(0, '#CBD5E1');
+        alGrad.addColorStop(0.5, '#94A3B8');
+        alGrad.addColorStop(1, '#64748B');
+        ctx.fillStyle = alGrad;
+        ctx.fillRect(innerX, moltenAlY, innerW, (innerY + innerH) - moltenAlY);
+
+        // Metallic sheen highlight
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.fillRect(innerX + 12, moltenAlY + 4, innerW - 24, 4);
+      }
+
+      // 4. DRAW STEEL OUTER CASING & CARBON NEGATIVE ELECTRODE LINING
+      // Steel outer shell
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.roundRect(tankX - 6, tankY, tankW + 12, tankH + 6, [0, 0, 14, 14]);
+      ctx.fill();
+
+      // Graphite (Carbon) Negative Electrode Lining (U-shape)
+      ctx.fillStyle = '#1E293B';
+      ctx.beginPath();
+      ctx.moveTo(tankX, tankY);
+      ctx.lineTo(innerX, tankY);
+      ctx.lineTo(innerX, innerY + innerH);
+      ctx.lineTo(innerX + innerW, innerY + innerH);
+      ctx.lineTo(innerX + innerW, tankY);
+      ctx.lineTo(tankX + tankW, tankY);
+      ctx.lineTo(tankX + tankW, tankY + tankH);
+      ctx.lineTo(tankX, tankY + tankH);
+      ctx.closePath();
+      ctx.fill();
+
+      // Re-draw inner contents cleanly over U-shape cutout
+      if (currentStep === 0) {
+        ctx.fillStyle = '#F8FAFC';
+        ctx.fillRect(innerX, innerY, innerW, innerH);
+        ctx.beginPath();
+        ctx.moveTo(innerX + innerW * 0.12, innerY + innerH);
+        ctx.quadraticCurveTo(innerX + innerW * 0.5, innerY + innerH * 0.25, innerX + innerW * 0.88, innerY + innerH);
+        ctx.closePath();
+        ctx.fillStyle = '#E2E8F0';
+        ctx.fill();
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else {
+        const grad = ctx.createLinearGradient(0, liqY, 0, moltenAlY);
+        grad.addColorStop(0, '#FEF3C7');
+        grad.addColorStop(1, '#FDE68A');
+        ctx.fillStyle = grad;
+        ctx.fillRect(innerX, liqY, innerW, moltenAlY - liqY);
+
+        // Liquid wave
+        ctx.beginPath();
+        ctx.moveTo(innerX, liqY);
+        for (let x = 0; x <= innerW; x += 10) {
+          const wave = Math.sin(x * 0.04 + animTime * 3.5) * 2.5;
+          ctx.lineTo(innerX + x, liqY + wave);
+        }
+        ctx.lineTo(innerX + innerW, liqY + 8);
+        ctx.lineTo(innerX, liqY + 8);
+        ctx.closePath();
+        ctx.fillStyle = '#FCD34D';
+        ctx.fill();
+
+        // Molten Aluminium Pool
+        const alGrad = ctx.createLinearGradient(0, moltenAlY, 0, innerY + innerH);
+        alGrad.addColorStop(0, '#CBD5E1');
+        alGrad.addColorStop(0.5, '#94A3B8');
+        alGrad.addColorStop(1, '#64748B');
+        ctx.fillStyle = alGrad;
+        ctx.fillRect(innerX, moltenAlY, innerW, (innerY + innerH) - moltenAlY);
+        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+        ctx.fillRect(innerX + 10, moltenAlY + 4, innerW - 20, 4);
+      }
+
+      // 5. DRAW TAP HOLE ON RIGHT SIDE FOR MOLTEN ALUMINIUM
+      const tapY = moltenAlY + ((innerY + innerH) - moltenAlY) * 0.35;
+      ctx.fillStyle = '#94A3B8';
+      ctx.fillRect(innerX + innerW - 2, tapY, lining + 26, 12);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(innerX + innerW - 2, tapY, lining + 26, 12);
+
+      // Tapped molten aluminium stream & collection crucible in Steps 4 & 6
+      if (currentStep === 3 || currentStep === 5) {
+        ctx.fillStyle = '#94A3B8';
+        ctx.beginPath();
+        ctx.moveTo(tankX + tankW + 20, tapY + 2);
+        ctx.quadraticCurveTo(tankX + tankW + 38, tapY + 6, tankX + tankW + 38, H * 0.92);
+        ctx.lineTo(tankX + tankW + 28, H * 0.92);
+        ctx.quadraticCurveTo(tankX + tankW + 28, tapY + 12, tankX + tankW + 20, tapY + 11);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Collection pot on right
+      const potX = tankX + tankW + 14;
+      const potY = H * 0.87;
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.roundRect(potX, potY, 44, 34, [2, 2, 8, 8]);
+      ctx.fill();
+      if (currentStep >= 3) {
+        ctx.fillStyle = '#CBD5E1';
+        ctx.fillRect(potX + 4, potY + 10, 36, 20);
+      }
+
+      // 6. DRAW POSITIVE CARBON ELECTRODES (SUSPENDED FROM TOP BUSBAR)
+      drawPositiveElectrodes();
+
+      // 7. DRAW IONS, GAS BUBBLES, SPARKS & ELECTRON FLOW
+      drawParticles();
+
+      // 8. DRAW CLASSROOM LABELS (IF ENABLED)
+      if (showLabels) {
+        drawClassroomLabels(tankX, tankW, tankY, tankH, innerX, innerW, liqY, moltenAlY);
+      }
+    }
+
+    function drawPowerSupplyAndWires(tankX, tankW, tankY, lining) {
+      const boxW = 140;
+      const boxH = 42;
+      const boxX = W * 0.5 - boxW * 0.5;
+      const boxY = H * 0.03;
+
+      // Copper busbar holding the 3 positive electrodes
+      const busY = H * 0.15;
+      ctx.fillStyle = '#D97706';
+      ctx.beginPath();
+      ctx.roundRect(W * 0.27, busY, W * 0.46, 10, 5);
+      ctx.fill();
+
+      // Positive terminal wire (Red) from DC supply to busbar
+      ctx.strokeStyle = '#DC2626';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(boxX + boxW * 0.72, boxY + boxH);
+      ctx.lineTo(boxX + boxW * 0.72, busY);
+      ctx.stroke();
+
+      // Negative terminal wire (Blue/Black) from DC supply to Carbon Negative Lining
+      ctx.strokeStyle = '#2563EB';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(boxX + boxW * 0.28, boxY + boxH);
+      ctx.lineTo(boxX + boxW * 0.28, boxY + boxH + 14);
+      ctx.lineTo(tankX + lining * 0.5, boxY + boxH + 14);
+      ctx.lineTo(tankX + lining * 0.5, tankY);
+      ctx.stroke();
+
+      // Animated Electron Flow Dots along external circuit (Steps 3, 4, 5, 6)
+      if (currentStep >= 2) {
+        const eOffset = (animTime * 45) % 40;
+        ctx.fillStyle = '#FACC15';
+        ctx.strokeStyle = '#854D0E';
+        ctx.lineWidth = 1.5;
+
+        // Electrons moving down left wire into Negative Electrode
+        for (let y = boxY + boxH + 14 + eOffset; y < tankY; y += 40) {
+          ctx.beginPath();
+          ctx.arc(tankX + lining * 0.5, y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        // Electrons moving up right wire from Positive Electrodes to DC supply
+        for (let y = busY - eOffset; y > boxY + boxH; y -= 40) {
+          ctx.beginPath();
+          ctx.arc(boxX + boxW * 0.72, y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // DC Power Supply Box
+      ctx.fillStyle = '#0F172A';
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, 10);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 12px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('DC POWER SUPPLY', boxX + boxW * 0.5, boxY + 17);
+
+      // - and + symbols on power supply
+      ctx.fillStyle = '#60A5FA';
+      ctx.font = '900 15px JetBrains Mono, monospace';
+      ctx.fillText('−', boxX + boxW * 0.28, boxY + 34);
+
+      ctx.fillStyle = '#F87171';
+      ctx.fillText('+', boxX + boxW * 0.72, boxY + 34);
+    }
+
+    function drawPositiveElectrodes() {
+      const posElectrodesX = [0.33, 0.50, 0.67];
+      const halfW = W * 0.042;
+      const topY = H * 0.16;
+      const maxBottomY = H * 0.55;
+      const currentBottomY = topY + (maxBottomY - topY) * (0.45 + 0.55 * electrodeWear);
+
+      posElectrodesX.forEach((rx, idx) => {
+        const cx = W * rx;
+        const x = cx - halfW;
+        const w = halfW * 2;
+        const h = currentBottomY - topY;
+
+        // Draw carbon block with eroded/pitted bottom edge when worn
+        ctx.fillStyle = '#1E293B';
+        ctx.beginPath();
+        ctx.moveTo(x, topY);
+        ctx.lineTo(x + w, topY);
+        ctx.lineTo(x + w, currentBottomY - 6);
+
+        // Eroded bottom contour
+        const wearRoughness = (1 - electrodeWear) * 14;
+        const segments = 8;
+        for (let s = segments; s >= 0; s--) {
+          const sx = x + (w * s) / segments;
+          const pit = (s === 0 || s === segments)
+            ? 0
+            : Math.sin(s * 2.3 + idx * 1.7) * wearRoughness - wearRoughness * 0.4;
+          ctx.lineTo(sx, currentBottomY + pit);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle graphite highlight strip
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.fillRect(x + 5, topY + 6, 5, h - 14);
+
+        // Positive (+) badge on each electrode
+        ctx.fillStyle = '#EF4444';
+        ctx.beginPath();
+        ctx.arc(cx, topY + 24, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 15px JetBrains Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('+', cx, topY + 24.5);
+      });
+      ctx.textBaseline = 'alphabetic';
+    }
+
+    function drawParticles() {
+      // 1. Draw Ions (Al3+ and O2-)
+      ions.forEach(ion => {
+        const px = ion.rx * W;
+        const py = ion.ry * H;
+        const radius = ion.type === 'Al' ? 11.5 : 12.5;
+
+        ctx.beginPath();
+        ctx.arc(px, py, radius, 0, Math.PI * 2);
+        if (ion.type === 'Al') {
+          ctx.fillStyle = '#F97316'; // Vibrant Orange for Al3+
+          ctx.strokeStyle = '#9A3412';
+        } else {
+          ctx.fillStyle = '#0EA5E9'; // Crisp Sky Blue for O2-
+          ctx.strokeStyle = '#075985';
+        }
+        ctx.lineWidth = 1.8;
+        ctx.fill();
+        ctx.stroke();
+
+        // Ion Symbol Text
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '800 9.5px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ion.type === 'Al' ? 'Al³⁺' : 'O²⁻', px, py + 0.5);
+      });
+      ctx.textBaseline = 'alphabetic';
+
+      // 2. Draw Gas Bubbles (O2 and CO2)
+      gasBubbles.forEach(b => {
+        const px = b.rx * W;
+        const py = b.ry * H;
+        ctx.beginPath();
+        ctx.arc(px, py, b.size, 0, Math.PI * 2);
+        ctx.fillStyle = b.type === 'CO2' ? 'rgba(16, 185, 129, 0.85)' : 'rgba(56, 189, 248, 0.85)';
+        ctx.fill();
+        ctx.strokeStyle = '#065F46';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        if (b.ry < 0.35 && showLabels) {
+          ctx.fillStyle = b.type === 'CO2' ? '#065F46' : '#0369A1';
+          ctx.font = '800 10px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(b.type === 'CO2' ? 'CO₂' : 'O₂', px, py - b.size - 3);
+        }
+      });
+
+      // 3. Draw Electron Transfer Sparks
+      sparks.forEach(s => {
+        ctx.globalAlpha = Math.max(0, s.life);
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1.0;
+      });
+    }
+
+    function drawHeatWaves(startX, y, count, color) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      const spacing = (W * 0.45) / Math.max(1, count - 1);
+      for (let i = 0; i < count; i++) {
+        const x = startX + i * spacing;
+        ctx.beginPath();
+        for (let dy = 0; dy <= 18; dy += 3) {
+          const wx = x + Math.sin(dy * 0.35 + animTime * 7 + i) * 3.5;
+          if (dy === 0) ctx.moveTo(wx, y + 18 - dy);
+          else ctx.lineTo(wx, y + 18 - dy);
+        }
+        ctx.stroke();
+      }
+    }
+
+    function drawClassroomLabels(tankX, tankW, tankY, tankH, innerX, innerW, liqY, moltenAlY) {
+      // Helper for crisp pill badges with pointer lines
+      function drawCallout(text, subtext, targetX, targetY, boxX, boxY, borderColor, badgeBg) {
+        // Pointer line
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(boxX, boxY);
+        ctx.lineTo(targetX, targetY);
+        ctx.stroke();
+
+        // Dot at target
+        ctx.fillStyle = borderColor;
+        ctx.beginPath();
+        ctx.arc(targetX, targetY, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Measure text
+        ctx.font = '800 11.5px Inter, sans-serif';
+        const w1 = ctx.measureText(text).width;
+        ctx.font = '600 10px Inter, sans-serif';
+        const w2 = subtext ? ctx.measureText(subtext).width : 0;
+        const padX = 10;
+        const bw = Math.max(w1, w2) + padX * 2;
+        const bh = subtext ? 34 : 24;
+        const bx = boxX - bw * 0.5;
+        const by = boxY - bh * 0.5;
+
+        // Pill background
+        ctx.fillStyle = badgeBg || '#FFFFFF';
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 8);
+        ctx.fill();
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Text
+        ctx.fillStyle = '#0F172A';
+        ctx.textAlign = 'center';
+        ctx.font = '800 11.5px Inter, sans-serif';
+        ctx.fillText(text, boxX, by + (subtext ? 14 : 16));
+        if (subtext) {
+          ctx.fillStyle = '#475569';
+          ctx.font = '600 10px Inter, sans-serif';
+          ctx.fillText(subtext, boxX, by + 27);
+        }
+      }
+
+      // 1. Positive Electrodes Label (Top Right)
+      drawCallout(
+        'Positive Electrodes',
+        'Carbon / Graphite Blocks',
+        W * 0.67 + W * 0.042,
+        H * 0.25,
+        W * 0.85,
+        H * 0.20,
+        '#DC2626',
+        '#FEF2F2'
+      );
+
+      // 2. Negative Electrode Label (Left Side)
+      drawCallout(
+        'Negative Electrode',
+        'Carbon Lining of Tank',
+        tankX + W * 0.016,
+        tankY + tankH * 0.45,
+        W * 0.11,
+        H * 0.56,
+        '#2563EB',
+        '#EFF6FF'
+      );
+
+      // 3. Electrolyte / Bauxite Label (Left Upper)
+      if (currentStep === 0) {
+        drawCallout(
+          'Solid Al₂O₃ (from Bauxite)',
+          'Melting Point > 2000 °C',
+          W * 0.42,
+          H * 0.65,
+          W * 0.13,
+          H * 0.34,
+          '#64748B',
+          '#F8FAFC'
+        );
+      } else {
+        drawCallout(
+          'Molten Mixture (~950 °C)',
+          'Al₂O₃ dissolved in Cryolite',
+          innerX + 28,
+          liqY + 35,
+          W * 0.13,
+          H * 0.34,
+          '#D97706',
+          '#FFFBEB'
+        );
+      }
+
+      // 4. Molten Aluminium Layer Label (Bottom Right)
+      if (currentStep >= 1) {
+        drawCallout(
+          'Molten Aluminium (Al)',
+          'Sinks & Tapped Off',
+          innerX + innerW * 0.65,
+          moltenAlY + 12,
+          W * 0.72,
+          H * 0.93,
+          '#475569',
+          '#F1F5F9'
+        );
+      }
+
+      // 5. Gas Release Label when bubbles active
+      if (currentStep >= 4) {
+        drawCallout(
+          'O₂ & CO₂ Gas Released',
+          'Carbon electrodes wear away',
+          W * 0.50,
+          H * 0.31,
+          W * 0.85,
+          H * 0.33,
+          '#059669',
+          '#ECFDF5'
+        );
+      }
+    }
+
+    // Keyboard shortcuts for classroom presenter clicker / arrows
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+        nextStep();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        prevStep();
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        togglePlayPause();
+      }
+    });
+
+    // Start on load
+    window.onload = init;
+  </script>
+</body>
+</html>
