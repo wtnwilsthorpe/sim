@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The National Grid & Transformers — Large Classroom Display Sim</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 68% 35%, #111c36 0%, #091020 62%, #050914 100%);
+      font-family: 'Inter', sans-serif;
+      color: #f8fafc;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Tactile Classroom Smartboard Range Sliders */
+    input[type="range"].sim-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: #1e293b;
+      outline: none;
+      cursor: pointer;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+    }
+
+    input[type="range"].sim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--thumb-color, #38bdf8);
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 14px var(--thumb-color, rgba(56, 189, 248, 0.85));
+      cursor: grab;
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"].sim-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.14);
+    }
+
+    input[type="range"].sim-slider::-webkit-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(1.22);
+    }
+
+    input[type="range"].sim-slider::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--thumb-color, #38bdf8);
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 14px var(--thumb-color, rgba(56, 189, 248, 0.85));
+      cursor: grab;
+    }
+
+    .nav-tab {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .nav-tab.active {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      border-color: #60a5fa;
+      box-shadow: 0 4px 18px rgba(37, 99, 235, 0.55);
+    }
+  </style>
+</head>
+<body class="w-screen h-[100dvh] flex flex-col overflow-hidden">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="w-full px-4 lg:px-6 py-2.5 bg-slate-950/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+    <div class="flex items-center gap-3 shrink-0">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/30">
+        <svg class="w-6 h-6 text-slate-950" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="text-[11px] font-extrabold tracking-widest uppercase text-amber-400 leading-none">Physics Display Deck</div>
+        <div class="text-base lg:text-lg font-black text-white leading-tight mt-0.5">National Grid &amp; Transformers</div>
+      </div>
+    </div>
+
+    <!-- Slide Switcher Pills -->
+    <nav class="flex items-center gap-2.5">
+      <button id="tab-0" class="nav-tab active px-4 py-2 rounded-xl text-sm lg:text-base font-black border border-slate-700 bg-slate-900 text-slate-300 hover:text-white cursor-pointer">
+        1. The National Grid (Wires vs. Houses)
+      </button>
+      <button id="tab-1" class="nav-tab px-4 py-2 rounded-xl text-sm lg:text-base font-black border border-slate-700 bg-slate-900 text-slate-300 hover:text-white cursor-pointer">
+        2. How a Transformer Works
+      </button>
+    </nav>
+
+    <!-- Presenter Controls + Fullscreen Button -->
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="prev-slide-btn" title="Previous Slide (Left Arrow)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-sm font-extrabold flex items-center gap-1 transition cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        Prev
+      </button>
+      <span id="slide-counter" class="font-mono-num text-sm font-black text-slate-300 px-1">1 / 2</span>
+      <button id="next-slide-btn" title="Next Slide (Right Arrow)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-sm font-extrabold flex items-center gap-1 transition cursor-pointer">
+        Next
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button id="fullscreen-btn" title="Toggle Fullscreen Projector Mode" class="ml-1 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 text-amber-300 text-sm font-black flex items-center gap-1.5 transition cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+        <span id="fullscreen-label">Fullscreen</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- SLIDE TITLE & KEY TAKEAWAY BANNER -->
+  <section class="w-full px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-3 shrink-0">
+    <div class="flex items-center gap-3 min-w-0">
+      <span id="slide-badge" class="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40 shrink-0">
+        Power Transmission
+      </span>
+      <h1 id="slide-title" class="text-lg lg:text-2xl font-black tracking-tight text-white truncate">
+        The National Grid: Step-Up &amp; Step-Down Transformers
+      </h1>
+    </div>
+
+    <div class="bg-slate-900/95 border border-slate-700/90 rounded-xl px-3.5 py-1.5 text-xs lg:text-sm font-bold text-slate-100 flex items-center gap-2 shrink-0">
+      <span class="text-amber-400 font-black text-base">★</span>
+      <span id="takeaway-text">Step-Up protects the wires (cuts I²R heat); Step-Down protects the houses (safe 230 V)!</span>
+    </div>
+  </section>
+
+  <!-- MAIN FLUID FULL-WIDTH SLIDE WORKSPACE -->
+  <main class="flex-1 w-full px-4 lg:px-6 pb-3 pt-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-0 overflow-hidden">
+
+    <!-- LEFT CONTROL PANEL (4 Columns) -->
+    <div id="left-controls-panel" class="lg:col-span-4 flex flex-col justify-between gap-2.5 min-h-0 overflow-y-auto pr-0.5">
+      <!-- Populated dynamically for Slide 1 or Slide 2 -->
+    </div>
+
+    <!-- RIGHT DOMINANT VISUAL SIMULATION STAGE (8 Columns) -->
+    <div class="lg:col-span-8 bg-slate-950/95 border-2 border-slate-800 rounded-2xl relative overflow-hidden flex flex-col shadow-2xl min-h-[320px]">
+      <!-- Top Overlay Status Pill & Quick Presets -->
+      <div class="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between pointer-events-none gap-2">
+        <div id="stage-status-pill" class="px-3.5 py-1.5 rounded-xl bg-slate-900/95 backdrop-blur border border-emerald-400/50 text-xs lg:text-sm font-black text-emerald-300 shadow-xl">
+          BOTH TRANSFORMERS ON: WIRES COOL &amp; HOUSES SAFE (230 V)
+        </div>
+
+        <div id="stage-top-right-controls" class="pointer-events-auto flex items-center gap-2">
+          <!-- Context quick preset buttons injected by JS -->
+        </div>
+      </div>
+
+      <!-- Responsive High-DPI HTML5 Canvas -->
+      <div id="canvas-wrapper" class="w-full h-full flex-1 relative">
+        <canvas id="sim-canvas" class="block w-full h-full"></canvas>
+      </div>
+
+      <!-- Bottom Physics Caption Strip -->
+      <div class="absolute bottom-3 left-3 right-3 z-10 px-4 py-2 rounded-xl bg-slate-900/95 backdrop-blur border border-slate-700/90 text-xs lg:text-sm font-bold text-slate-100 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <span id="caption-left">Step-Up boosts 25 kV → 400 kV (low wire heat). Step-Down drops 400 kV → 230 V (safe homes).</span>
+        <span id="caption-right" class="font-mono-num text-sm lg:text-base font-black text-amber-300">Wires: 1.3 MW Lost | Houses: 230 V</span>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    /**
+     * FULL-VIEWPORT CLASSROOM SIMULATION: THE NATIONAL GRID & TRANSFORMERS
+     * - Fills 100% of any viewport width/height seamlessly via ResizeObserver
+     * - Independent Step-Up and Step-Down transformer switches
+     * - Distinct, simultaneous visual & telemetry effects on Overhead Wires vs. Houses
+     */
+
+    let currentSlide = 0;
+    let simTime = 0;
+
+    // -------------------------------------------------------------------------
+    // SLIDE 1 STATE: THE NATIONAL GRID (Separate Step-Up & Step-Down Switches)
+    // -------------------------------------------------------------------------
+    const gridState = {
+      stepUpOn: true,        // Step-Up Transformer at Power Station (25 kV -> 400 kV)
+      stepDownOn: true,      // Step-Down Transformer at Local Substation (400 kV -> 230 V)
+      powerGenMW: 200,       // Power Station Output in MW (50 to 500 MW)
+      stepUpVoltageKV: 400,  // Target high voltage when Step-Up is ON (132 to 400 kV)
+      cableResistance: 5.0   // Total overhead cable resistance in Ohms (1 to 15 Ω)
+    };
+
+    const BASE_GEN_KV = 25;     // Power station generator voltage (25 kV)
+    const SAFE_MAINS_V = 230;   // Standard UK domestic mains voltage (230 V)
+
+    function getGridPhysics() {
+      const P_watts = gridState.powerGenMW * 1e6;
+      const R = gridState.cableResistance;
+
+      // 1. EFFECT ON OVERHEAD WIRES (governed by Step-Up Transformer)
+      const wireVoltageKV = gridState.stepUpOn ? gridState.stepUpVoltageKV : BASE_GEN_KV;
+      const V_wire_volts = wireVoltageKV * 1e3;
+
+      // Current in overhead cables: I = P / V_wire
+      const I_wire_amps = P_watts / V_wire_volts;
+
+      // Power lost as heat in overhead wires: P_loss = I^2 * R
+      const rawLossWatts = I_wire_amps * I_wire_amps * R;
+      const lossWatts = Math.min(P_watts * 0.96, rawLossWatts);
+      const lossMW = lossWatts / 1e6;
+      const efficiency = Math.max(4, ((gridState.powerGenMW - lossMW) / gridState.powerGenMW) * 100);
+
+      // Wire thermal severity (0 = cool blue/silver, 1 = glowing red-hot sagging cables)
+      const wireHeatRatio = Math.min(1, rawLossWatts / (P_watts * 0.55));
+      const wiresOverheating = wireHeatRatio > 0.35;
+
+      // 2. EFFECT ON HOUSES (governed by Step-Down Transformer + remaining power after wire losses)
+      const deliveredMW = Math.max(0, gridState.powerGenMW - lossMW);
+      const deliveryFraction = deliveredMW / gridState.powerGenMW;
+
+      // Nominal voltage reaching houses:
+      // - If Step-Down is ON: regulates to ~230 V, dipping if massive wire losses starve the grid
+      // - If Step-Down is OFF: raw transmission voltage (25 kV or 400 kV) hits homes directly!
+      let houseVoltageV;
+      if (gridState.stepDownOn) {
+        houseVoltageV = SAFE_MAINS_V * Math.sqrt(deliveryFraction);
+      } else {
+        houseVoltageV = wireVoltageKV * 1000 * Math.sqrt(deliveryFraction);
+      }
+
+      let houseStatus = 'SAFE & BRIGHT';
+      let houseSeverity = 'safe'; // 'safe' | 'brownout' | 'danger'
+      if (!gridState.stepDownOn) {
+        houseStatus = 'DANGER: OVER-VOLTAGE!';
+        houseSeverity = 'danger';
+      } else if (houseVoltageV < 185) {
+        houseStatus = 'BROWNOUT: DIM / STARVED';
+        houseSeverity = 'brownout';
+      }
+
+      let wireStatus = 'COOL & EFFICIENT';
+      let wireSeverity = 'safe'; // 'safe' | 'warm' | 'overheat'
+      if (wireHeatRatio > 0.45) {
+        wireStatus = 'OVERHEATING: HIGH I²R LOSS';
+        wireSeverity = 'overheat';
+      } else if (wireHeatRatio > 0.15) {
+        wireStatus = 'WARM: MODERATE LOSS';
+        wireSeverity = 'warm';
+      }
+
+      return {
+        wireVoltageKV,
+        I_wire_amps,
+        lossMW,
+        rawLossMW: rawLossWatts / 1e6,
+        deliveredMW,
+        efficiency,
+        wireHeatRatio,
+        wiresOverheating,
+        wireStatus,
+        wireSeverity,
+        houseVoltageV,
+        houseStatus,
+        houseSeverity,
+        deliveryFraction
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // SLIDE 2 STATE: HOW A TRANSFORMER WORKS
+    // -------------------------------------------------------------------------
+    const txState = {
+      Vp: 120,
+      Np: 40,
+      Ns: 80,
+      isAC: true,
+      dcTransient: 0
+    };
+
+    function getTransformerPhysics() {
+      const ratio = txState.Ns / txState.Np;
+      const effectiveMultiplier = txState.isAC ? 1.0 : txState.dcTransient;
+      const Vs = txState.Vp * ratio * effectiveMultiplier;
+
+      let typeBadge = 'ISOLATING (1 : 1)';
+      let badgeColor = 'text-sky-300 border-sky-400/50 bg-sky-500/20';
+      if (!txState.isAC) {
+        typeBadge = 'DC = ZERO INDUCTION';
+        badgeColor = 'text-rose-300 border-rose-400/50 bg-rose-500/20';
+      } else if (txState.Ns > txState.Np) {
+        typeBadge = `STEP-UP (×${ratio.toFixed(2)})`;
+        badgeColor = 'text-emerald-300 border-emerald-400/50 bg-emerald-500/20';
+      } else if (txState.Ns < txState.Np) {
+        typeBadge = `STEP-DOWN (÷${(txState.Np / txState.Ns).toFixed(2)})`;
+        badgeColor = 'text-amber-300 border-amber-400/50 bg-amber-500/20';
+      }
+
+      return { ratio, Vs, typeBadge, badgeColor };
+    }
+
+    // DOM References
+    const leftPanel = document.getElementById('left-controls-panel');
+    const slideBadge = document.getElementById('slide-badge');
+    const slideTitle = document.getElementById('slide-title');
+    const takeawayText = document.getElementById('takeaway-text');
+    const slideCounter = document.getElementById('slide-counter');
+    const stageStatusPill = document.getElementById('stage-status-pill');
+    const stageTopRightControls = document.getElementById('stage-top-right-controls');
+    const captionLeft = document.getElementById('caption-left');
+    const captionRight = document.getElementById('caption-right');
+    const canvasWrapper = document.getElementById('canvas-wrapper');
+    const canvas = document.getElementById('sim-canvas');
+    const ctx = canvas.getContext('2d');
+
+    // Responsive High-DPI Canvas Sizing via ResizeObserver
+    let canvasW = 1000;
+    let canvasH = 600;
+    function resizeCanvas() {
+      const rect = canvasWrapper.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasW = rect.width;
+      canvasH = rect.height;
+      canvas.width = Math.round(canvasW * dpr);
+      canvas.height = Math.round(canvasH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    const resizeObserver = new ResizeObserver(() => resizeCanvas());
+    resizeObserver.observe(canvasWrapper);
+
+    // Fullscreen Projector Toggle
+    const fullscreenBtn = document.getElementById('fullscreen-btn');
+    const fullscreenLabel = document.getElementById('fullscreen-label');
+    fullscreenBtn.onclick = () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    };
+    document.addEventListener('fullscreenchange', () => {
+      fullscreenLabel.textContent = document.fullscreenElement ? 'Exit Fullscreen' : 'Fullscreen';
+      resizeCanvas();
+    });
+
+    // Switch Between Slide 1 (National Grid) and Slide 2 (Transformers)
+    function switchSlide(index) {
+      currentSlide = (index + 2) % 2;
+      document.getElementById('tab-0').classList.toggle('active', currentSlide === 0);
+      document.getElementById('tab-1').classList.toggle('active', currentSlide === 1);
+      slideCounter.textContent = `${currentSlide + 1} / 2`;
+
+      if (currentSlide === 0) {
+        slideBadge.textContent = 'Power Transmission';
+        slideBadge.className = 'px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40 shrink-0';
+        slideTitle.textContent = 'The National Grid: Step-Up & Step-Down Transformers';
+        takeawayText.textContent = 'Step-Up protects the wires (cuts I²R heat); Step-Down protects the houses (safe 230 V)!';
+        renderGridControls();
+      } else {
+        slideBadge.textContent = 'Electromagnetic Induction';
+        slideBadge.className = 'px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 shrink-0';
+        slideTitle.textContent = 'How a Transformer Works  (Vp / Vs = Np / Ns)';
+        takeawayText.textContent = 'AC creates a changing magnetic field in the iron core, inducing voltage in the secondary coil.';
+        renderTransformerControls();
+      }
+      setTimeout(resizeCanvas, 20);
+    }
+
+    // -------------------------------------------------------------------------
+    // RENDER LEFT CONTROLS FOR SLIDE 1: INDEPENDENT TRANSFORMER SWITCHES
+    // -------------------------------------------------------------------------
+    function renderGridControls() {
+      stageTopRightControls.innerHTML = `
+        <button id="preset-both-on" class="px-3 py-1.5 rounded-xl bg-slate-900/95 hover:bg-slate-800 border border-emerald-400/60 text-emerald-300 font-black text-xs lg:text-sm shadow-lg transition cursor-pointer">
+          Both ON (Normal)
+        </button>
+        <button id="preset-no-stepup" class="px-3 py-1.5 rounded-xl bg-slate-900/95 hover:bg-slate-800 border border-orange-400/60 text-orange-300 font-black text-xs lg:text-sm shadow-lg transition cursor-pointer">
+          Step-Up OFF
+        </button>
+        <button id="preset-no-stepdown" class="px-3 py-1.5 rounded-xl bg-slate-900/95 hover:bg-slate-800 border border-rose-400/60 text-rose-300 font-black text-xs lg:text-sm shadow-lg transition cursor-pointer">
+          Step-Down OFF
+        </button>
+      `;
+
+      leftPanel.innerHTML = `
+        <!-- INDEPENDENT TRANSFORMER SWITCHES -->
+        <div class="bg-slate-900/95 border border-slate-700/90 rounded-2xl p-3 shadow-xl shrink-0">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2 px-0.5">Transformer Controls (Toggle Separately)</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <!-- Step-Up Transformer Toggle -->
+            <button id="btn-toggle-stepup" class="py-2.5 px-2.5 rounded-xl border-2 transition flex flex-col items-center justify-center text-center cursor-pointer ${
+              gridState.stepUpOn
+                ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 shadow-lg shadow-emerald-500/15'
+                : 'bg-rose-950/60 border-rose-500/80 text-rose-300'
+            }">
+              <span class="text-[11px] font-black uppercase tracking-wider opacity-80">1. Power Station</span>
+              <span class="text-sm lg:text-base font-black leading-tight mt-0.5">Step-Up: ${gridState.stepUpOn ? 'ON' : 'OFF'}</span>
+              <span class="text-[11px] font-bold mt-0.5">${gridState.stepUpOn ? `25 kV → ${gridState.stepUpVoltageKV} kV` : 'Bypassed (25 kV)'}</span>
+            </button>
+
+            <!-- Step-Down Transformer Toggle -->
+            <button id="btn-toggle-stepdown" class="py-2.5 px-2.5 rounded-xl border-2 transition flex flex-col items-center justify-center text-center cursor-pointer ${
+              gridState.stepDownOn
+                ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 shadow-lg shadow-emerald-500/15'
+                : 'bg-rose-950/60 border-rose-500/80 text-rose-300'
+            }">
+              <span class="text-[11px] font-black uppercase tracking-wider opacity-80">2. Local Substation</span>
+              <span class="text-sm lg:text-base font-black leading-tight mt-0.5">Step-Down: ${gridState.stepDownOn ? 'ON' : 'OFF'}</span>
+              <span class="text-[11px] font-bold mt-0.5">${gridState.stepDownOn ? 'Drops to 230 V' : 'Bypassed (High V!)'}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- SEPARATE TELEMETRY: EFFECT ON WIRES vs. EFFECT ON HOUSES -->
+        <div class="grid grid-cols-2 gap-2.5 shrink-0">
+          <!-- Card A: Effect on Overhead Wires -->
+          <div id="card-wire-effect" class="bg-slate-900/95 border-2 border-slate-700 rounded-2xl p-3 shadow-xl flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <span class="text-xs font-black uppercase tracking-wider text-sky-400">Overhead Wires</span>
+              <span id="badge-wire-status" class="px-1.5 py-0.5 rounded text-[10px] font-black bg-emerald-500/20 text-emerald-300">COOL</span>
+            </div>
+            <div class="space-y-1 my-1">
+              <div class="flex justify-between items-baseline">
+                <span class="text-xs text-slate-400 font-bold">Line V:</span>
+                <span id="readout-wire-V" class="font-mono-num text-base lg:text-lg font-black text-amber-300">400 kV</span>
+              </div>
+              <div class="flex justify-between items-baseline">
+                <span class="text-xs text-slate-400 font-bold">Current:</span>
+                <span id="readout-wire-I" class="font-mono-num text-base lg:text-lg font-black text-sky-300">500 A</span>
+              </div>
+              <div class="flex justify-between items-baseline">
+                <span class="text-xs text-slate-400 font-bold">Heat Loss:</span>
+                <span id="readout-wire-loss" class="font-mono-num text-base lg:text-lg font-black text-rose-400">1.3 MW</span>
+              </div>
+            </div>
+            <div id="note-wire-effect" class="text-[11px] font-bold text-slate-300 pt-1.5 border-t border-slate-800 leading-snug">
+              Low current keeps cables cool.
+            </div>
+          </div>
+
+          <!-- Card B: Effect on Houses -->
+          <div id="card-house-effect" class="bg-slate-900/95 border-2 border-slate-700 rounded-2xl p-3 shadow-xl flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <span class="text-xs font-black uppercase tracking-wider text-emerald-400">Houses (Homes)</span>
+              <span id="badge-house-status" class="px-1.5 py-0.5 rounded text-[10px] font-black bg-emerald-500/20 text-emerald-300">SAFE</span>
+            </div>
+            <div class="space-y-1 my-1">
+              <div class="flex justify-between items-baseline">
+                <span class="text-xs text-slate-400 font-bold">Mains V:</span>
+                <span id="readout-house-V" class="font-mono-num text-base lg:text-lg font-black text-emerald-300">230 V</span>
+              </div>
+              <div class="flex justify-between items-baseline">
+                <span class="text-xs text-slate-400 font-bold">Delivered:</span>
+                <span id="readout-house-P" class="font-mono-num text-base lg:text-lg font-black text-white">199 MW</span>
+              </div>
+              <div class="flex justify-between items-baseline">
+                <span class="text-xs text-slate-400 font-bold">Efficiency:</span>
+                <span id="readout-house-eff" class="font-mono-num text-base lg:text-lg font-black text-teal-300">99%</span>
+              </div>
+            </div>
+            <div id="note-house-effect" class="text-[11px] font-bold text-slate-300 pt-1.5 border-t border-slate-800 leading-snug">
+              Safe 230 V runs appliances normally.
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Sliders -->
+        <div class="flex-1 flex flex-col justify-between gap-2 min-h-0">
+          <!-- Slider 1: Step-Up Target Voltage -->
+          <div class="bg-slate-900/95 border border-slate-700/90 rounded-2xl px-4 py-2.5 flex flex-col justify-center ${!gridState.stepUpOn ? 'opacity-50' : ''}">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-sm font-extrabold text-amber-300">Step-Up Grid Voltage</span>
+              <span id="val-grid-V" class="font-mono-num text-base lg:text-lg font-black text-amber-400">${gridState.stepUpOn ? gridState.stepUpVoltageKV + ' kV' : '25 kV (OFF)'}</span>
+            </div>
+            <input id="slider-grid-V" type="range" class="sim-slider" style="--thumb-color: #fbbf24;" min="132" max="400" step="4" value="${gridState.stepUpVoltageKV}" ${!gridState.stepUpOn ? 'disabled' : ''} />
+          </div>
+
+          <!-- Slider 2: Power Station Output -->
+          <div class="bg-slate-900/95 border border-slate-700/90 rounded-2xl px-4 py-2.5 flex flex-col justify-center">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-sm font-extrabold text-emerald-300">Station Power Output (P)</span>
+              <span id="val-grid-P" class="font-mono-num text-base lg:text-lg font-black text-emerald-400">${gridState.powerGenMW} MW</span>
+            </div>
+            <input id="slider-grid-P" type="range" class="sim-slider" style="--thumb-color: #34d399;" min="50" max="500" step="10" value="${gridState.powerGenMW}" />
+          </div>
+
+          <!-- Slider 3: Cable Resistance -->
+          <div class="bg-slate-900/95 border border-slate-700/90 rounded-2xl px-4 py-2.5 flex flex-col justify-center">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-sm font-extrabold text-rose-300">Wire Resistance (R)</span>
+              <span id="val-grid-R" class="font-mono-num text-base lg:text-lg font-black text-rose-400">${gridState.cableResistance.toFixed(1)} Ω</span>
+            </div>
+            <input id="slider-grid-R" type="range" class="sim-slider" style="--thumb-color: #fb7185;" min="1" max="15" step="0.5" value="${gridState.cableResistance}" />
+          </div>
+        </div>
+      `;
+
+      // Bind Independent Transformer Switches
+      document.getElementById('btn-toggle-stepup').onclick = () => {
+        gridState.stepUpOn = !gridState.stepUpOn;
+        renderGridControls();
+        updateGridReadouts();
+      };
+
+      document.getElementById('btn-toggle-stepdown').onclick = () => {
+        gridState.stepDownOn = !gridState.stepDownOn;
+        renderGridControls();
+        updateGridReadouts();
+      };
+
+      // Bind Top-Right Quick Scenario Presets
+      document.getElementById('preset-both-on').onclick = () => {
+        gridState.stepUpOn = true;
+        gridState.stepDownOn = true;
+        gridState.stepUpVoltageKV = 400;
+        renderGridControls();
+        updateGridReadouts();
+      };
+      document.getElementById('preset-no-stepup').onclick = () => {
+        gridState.stepUpOn = false;
+        gridState.stepDownOn = true;
+        renderGridControls();
+        updateGridReadouts();
+      };
+      document.getElementById('preset-no-stepdown').onclick = () => {
+        gridState.stepUpOn = true;
+        gridState.stepDownOn = false;
+        gridState.stepUpVoltageKV = 400;
+        renderGridControls();
+        updateGridReadouts();
+      };
+
+      // Bind Sliders
+      document.getElementById('slider-grid-V').oninput = (e) => {
+        gridState.stepUpVoltageKV = parseFloat(e.target.value);
+        updateGridReadouts();
+      };
+
+      document.getElementById('slider-grid-P').oninput = (e) => {
+        gridState.powerGenMW = parseFloat(e.target.value);
+        updateGridReadouts();
+      };
+
+      document.getElementById('slider-grid-R').oninput = (e) => {
+        gridState.cableResistance = parseFloat(e.target.value);
+        updateGridReadouts();
+      };
+
+      updateGridReadouts();
+    }
+
+    function updateGridReadouts() {
+      const phys = getGridPhysics();
+      const valV = document.getElementById('val-grid-V');
+      const valP = document.getElementById('val-grid-P');
+      const valR = document.getElementById('val-grid-R');
+      if (valV) valV.textContent = gridState.stepUpOn ? `${gridState.stepUpVoltageKV} kV` : '25 kV (OFF)';
+      if (valP) valP.textContent = `${gridState.powerGenMW} MW`;
+      if (valR) valR.textContent = `${gridState.cableResistance.toFixed(1)} Ω`;
+
+      // Wire Telemetry Card
+      const wireCard = document.getElementById('card-wire-effect');
+      const wireBadge = document.getElementById('badge-wire-status');
+      const wireV = document.getElementById('readout-wire-V');
+      const wireI = document.getElementById('readout-wire-I');
+      const wireLoss = document.getElementById('readout-wire-loss');
+      const wireNote = document.getElementById('note-wire-effect');
+
+      if (wireCard) {
+        wireV.textContent = `${phys.wireVoltageKV} kV`;
+        wireI.textContent = `${Math.round(phys.I_wire_amps).toLocaleString()} A`;
+        wireLoss.textContent = `${phys.lossMW.toFixed(1)} MW`;
+
+        if (phys.wireSeverity === 'overheat') {
+          wireCard.className = 'bg-rose-950/50 border-2 border-rose-500 rounded-2xl p-3 shadow-xl flex flex-col justify-between';
+          wireBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-black bg-rose-500 text-white';
+          wireBadge.textContent = 'OVERHEATING';
+          wireNote.textContent = 'Huge current (I=P/V) makes cables glow hot & sag!';
+          wireNote.className = 'text-[11px] font-bold text-rose-200 pt-1.5 border-t border-rose-800/70 leading-snug';
+        } else if (phys.wireSeverity === 'warm') {
+          wireCard.className = 'bg-amber-950/40 border-2 border-amber-500/80 rounded-2xl p-3 shadow-xl flex flex-col justify-between';
+          wireBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-500/30 text-amber-200';
+          wireBadge.textContent = 'WARM';
+          wireNote.textContent = 'Noticeable I²R heating in transmission lines.';
+          wireNote.className = 'text-[11px] font-bold text-amber-200 pt-1.5 border-t border-amber-800/60 leading-snug';
+        } else {
+          wireCard.className = 'bg-slate-900/95 border-2 border-emerald-500/50 rounded-2xl p-3 shadow-xl flex flex-col justify-between';
+          wireBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-black bg-emerald-500/20 text-emerald-300';
+          wireBadge.textContent = 'COOL';
+          wireNote.textContent = 'High V keeps current low, slashing I²R heat loss.';
+          wireNote.className = 'text-[11px] font-bold text-slate-300 pt-1.5 border-t border-slate-800 leading-snug';
+        }
+      }
+
+      // House Telemetry Card
+      const houseCard = document.getElementById('card-house-effect');
+      const houseBadge = document.getElementById('badge-house-status');
+      const houseV = document.getElementById('readout-house-V');
+      const houseP = document.getElementById('readout-house-P');
+      const houseEff = document.getElementById('readout-house-eff');
+      const houseNote = document.getElementById('note-house-effect');
+
+      if (houseCard) {
+        houseV.textContent = phys.houseVoltageV >= 1000
+          ? `${(phys.houseVoltageV / 1000).toFixed(0)} kV!`
+          : `${Math.round(phys.houseVoltageV)} V`;
+        houseP.textContent = `${phys.deliveredMW.toFixed(0)} MW`;
+        houseEff.textContent = `${phys.efficiency.toFixed(0)}%`;
+
+        if (phys.houseSeverity === 'danger') {
+          houseCard.className = 'bg-rose-950/60 border-2 border-rose-500 rounded-2xl p-3 shadow-xl flex flex-col justify-between';
+          houseBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-black bg-rose-500 text-white animate-pulse';
+          houseBadge.textContent = 'LETHAL V!';
+          houseV.className = 'font-mono-num text-base lg:text-lg font-black text-rose-400';
+          houseNote.textContent = 'No Step-Down! High voltage destroys appliances & causes fires!';
+          houseNote.className = 'text-[11px] font-bold text-rose-200 pt-1.5 border-t border-rose-800/70 leading-snug';
+        } else if (phys.houseSeverity === 'brownout') {
+          houseCard.className = 'bg-amber-950/40 border-2 border-amber-500/80 rounded-2xl p-3 shadow-xl flex flex-col justify-between';
+          houseBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-500/30 text-amber-200';
+          houseBadge.textContent = 'DIM';
+          houseV.className = 'font-mono-num text-base lg:text-lg font-black text-amber-300';
+          houseNote.textContent = 'Grid starved by wire heat losses; home lights are dim.';
+          houseNote.className = 'text-[11px] font-bold text-amber-200 pt-1.5 border-t border-amber-800/60 leading-snug';
+        } else {
+          houseCard.className = 'bg-slate-900/95 border-2 border-emerald-500/50 rounded-2xl p-3 shadow-xl flex flex-col justify-between';
+          houseBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-black bg-emerald-500/20 text-emerald-300';
+          houseBadge.textContent = 'SAFE';
+          houseV.className = 'font-mono-num text-base lg:text-lg font-black text-emerald-300';
+          houseNote.textContent = 'Step-Down delivers safe 230 V mains to homes.';
+          houseNote.className = 'text-[11px] font-bold text-slate-300 pt-1.5 border-t border-slate-800 leading-snug';
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // RENDER LEFT CONTROLS FOR SLIDE 2: HOW A TRANSFORMER WORKS
+    // -------------------------------------------------------------------------
+    function renderTransformerControls() {
+      stageTopRightControls.innerHTML = `
+        <button id="preset-step-up" class="px-3 py-1.5 rounded-xl bg-slate-900/95 hover:bg-slate-800 border border-emerald-400/60 text-emerald-300 font-black text-xs lg:text-sm shadow-lg transition cursor-pointer">
+          Step-Up (2×)
+        </button>
+        <button id="preset-step-down" class="px-3 py-1.5 rounded-xl bg-slate-900/95 hover:bg-slate-800 border border-amber-400/60 text-amber-300 font-black text-xs lg:text-sm shadow-lg transition cursor-pointer">
+          Step-Down (÷4)
+        </button>
+        <button id="toggle-ac-dc" class="px-3.5 py-1.5 rounded-xl font-black text-xs lg:text-sm uppercase tracking-wider shadow-lg transition cursor-pointer ${
+          txState.isAC
+            ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border border-cyan-300'
+            : 'bg-gradient-to-r from-rose-600 to-red-600 text-white border border-rose-300 animate-pulse'
+        }">
+          ${txState.isAC ? 'Supply: AC (50 Hz)' : 'Supply: DC Battery (0 Hz)'}
+        </button>
+      `;
+
+      leftPanel.innerHTML = `
+        <!-- Transformer Turns Equation Card -->
+        <div class="bg-slate-900/95 border border-slate-700/90 rounded-2xl p-3.5 shadow-xl flex flex-col items-center justify-center shrink-0">
+          <div class="flex items-center justify-between w-full mb-1.5">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Turns Equation</span>
+            <span id="tx-type-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black border">STEP-UP</span>
+          </div>
+
+          <div class="text-xl lg:text-2xl font-black tracking-wide my-0.5 flex items-center gap-2">
+            <span><span class="text-amber-400">Vp</span> / <span class="text-cyan-400">Vs</span> = <span class="text-amber-400">Np</span> / <span class="text-cyan-400">Ns</span></span>
+          </div>
+
+          <div id="tx-vs-hero" class="font-mono-num text-2xl lg:text-3xl font-black text-cyan-300 leading-tight my-1">
+            Vs = 240 V
+          </div>
+
+          <div id="tx-numeric-eq" class="font-mono-num text-xs lg:text-sm font-extrabold bg-slate-950/95 px-3 py-1.5 rounded-xl border border-slate-800 text-slate-100 mt-1 text-center w-full">
+            120 V / 240 V = 40 / 80
+          </div>
+        </div>
+
+        <!-- 3 Transformer Sliders -->
+        <div class="flex-1 flex flex-col justify-between gap-2.5 min-h-0">
+          <!-- Slider 1: Primary Voltage Vp -->
+          <div class="bg-slate-900/95 border border-slate-700/90 rounded-2xl px-4 py-2.5 flex flex-col justify-center">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-400 font-mono-num font-black text-sm flex items-center justify-center">Vp</span>
+                <span class="text-sm lg:text-base font-extrabold text-white">Primary Voltage</span>
+              </div>
+              <span id="val-tx-Vp" class="font-mono-num text-base lg:text-lg font-black text-amber-400">${txState.Vp} V</span>
+            </div>
+            <input id="slider-tx-Vp" type="range" class="sim-slider" style="--thumb-color: #fbbf24;" min="10" max="240" step="5" value="${txState.Vp}" />
+          </div>
+
+          <!-- Slider 2: Primary Turns Np -->
+          <div class="bg-slate-900/95 border border-slate-700/90 rounded-2xl px-4 py-2.5 flex flex-col justify-center">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-400 font-mono-num font-black text-sm flex items-center justify-center">Np</span>
+                <span class="text-sm lg:text-base font-extrabold text-white">Primary Turns</span>
+              </div>
+              <span id="val-tx-Np" class="font-mono-num text-base lg:text-lg font-black text-amber-400">${txState.Np}</span>
+            </div>
+            <input id="slider-tx-Np" type="range" class="sim-slider" style="--thumb-color: #fbbf24;" min="10" max="100" step="5" value="${txState.Np}" />
+          </div>
+
+          <!-- Slider 3: Secondary Turns Ns -->
+          <div class="bg-slate-900/95 border border-slate-700/90 rounded-2xl px-4 py-2.5 flex flex-col justify-center">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-400 font-mono-num font-black text-sm flex items-center justify-center">Ns</span>
+                <span class="text-sm lg:text-base font-extrabold text-white">Secondary Turns</span>
+              </div>
+              <span id="val-tx-Ns" class="font-mono-num text-base lg:text-lg font-black text-cyan-400">${txState.Ns}</span>
+            </div>
+            <input id="slider-tx-Ns" type="range" class="sim-slider" style="--thumb-color: #38bdf8;" min="10" max="200" step="5" value="${txState.Ns}" />
+          </div>
+        </div>
+      `;
+
+      document.getElementById('preset-step-up').onclick = () => {
+        txState.isAC = true;
+        txState.Vp = 115;
+        txState.Np = 40;
+        txState.Ns = 80;
+        renderTransformerControls();
+      };
+
+      document.getElementById('preset-step-down').onclick = () => {
+        txState.isAC = true;
+        txState.Vp = 240;
+        txState.Np = 80;
+        txState.Ns = 20;
+        renderTransformerControls();
+      };
+
+      document.getElementById('toggle-ac-dc').onclick = () => {
+        txState.isAC = !txState.isAC;
+        if (!txState.isAC) {
+          txState.dcTransient = 1.0;
+        }
+        renderTransformerControls();
+      };
+
+      document.getElementById('slider-tx-Vp').oninput = (e) => {
+        txState.Vp = parseFloat(e.target.value);
+        updateTransformerReadouts();
+      };
+      document.getElementById('slider-tx-Np').oninput = (e) => {
+        txState.Np = parseFloat(e.target.value);
+        updateTransformerReadouts();
+      };
+      document.getElementById('slider-tx-Ns').oninput = (e) => {
+        txState.Ns = parseFloat(e.target.value);
+        updateTransformerReadouts();
+      };
+
+      updateTransformerReadouts();
+    }
+
+    function updateTransformerReadouts() {
+      const phys = getTransformerPhysics();
+      const elVp = document.getElementById('val-tx-Vp');
+      const elNp = document.getElementById('val-tx-Np');
+      const elNs = document.getElementById('val-tx-Ns');
+      if (elVp) elVp.textContent = `${txState.Vp} V`;
+      if (elNp) elNp.textContent = `${txState.Np} turns`;
+      if (elNs) elNs.textContent = `${txState.Ns} turns`;
+
+      const badge = document.getElementById('tx-type-badge');
+      const hero = document.getElementById('tx-vs-hero');
+      const numEq = document.getElementById('tx-numeric-eq');
+
+      if (badge) {
+        badge.textContent = phys.typeBadge;
+        badge.className = `px-2.5 py-0.5 rounded-full text-xs font-black border ${phys.badgeColor}`;
+      }
+      if (hero) {
+        hero.textContent = `Vs = ${phys.Vs.toFixed(1)} V`;
+        hero.className = `font-mono-num text-2xl lg:text-3xl font-black leading-tight my-1 ${
+          !txState.isAC && phys.Vs < 1 ? 'text-rose-400' : 'text-cyan-300'
+        }`;
+      }
+      if (numEq) {
+        numEq.textContent = txState.isAC
+          ? `${txState.Vp} V / ${phys.Vs.toFixed(1)} V  =  ${txState.Np} / ${txState.Ns}`
+          : `DC Steady Field → Changing Flux = 0 → Vs = 0.0 V`;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // CANVAS DRAWING HELPERS
+    // -------------------------------------------------------------------------
+    function drawRoundRect(x, y, w, h, r, fill, stroke, lineWidth = 2) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      if (fill) {
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+      if (stroke) {
+        ctx.lineWidth = lineWidth;
+        ctx.strokeStyle = stroke;
+        ctx.stroke();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // DRAW SLIDE 1: THE NATIONAL GRID (WIRES vs. HOUSES SEPARATE VISUALS)
+    // -------------------------------------------------------------------------
+    function drawNationalGrid(t) {
+      const phys = getGridPhysics();
+      const W = canvasW;
+      const H = canvasH;
+      ctx.clearRect(0, 0, W, H);
+
+      // Update Top Status Pill & Bottom Caption
+      if (gridState.stepUpOn && gridState.stepDownOn) {
+        stageStatusPill.textContent = `OPTIMAL GRID: WIRES COOL (${phys.wireVoltageKV} kV) • HOUSES SAFE (${Math.round(phys.houseVoltageV)} V)`;
+        stageStatusPill.className = 'px-3.5 py-1.5 rounded-xl bg-slate-900/95 backdrop-blur border border-emerald-400/60 text-xs lg:text-sm font-black text-emerald-300 shadow-xl';
+        captionLeft.textContent = `Step-Up cuts wire current to ${Math.round(phys.I_wire_amps).toLocaleString()} A; Step-Down safely provides ${Math.round(phys.houseVoltageV)} V to homes.`;
+      } else if (!gridState.stepUpOn && gridState.stepDownOn) {
+        stageStatusPill.textContent = `STEP-UP OFF: OVERHEAD WIRES OVERHEATING (${phys.lossMW.toFixed(1)} MW LOST AS HEAT!)`;
+        stageStatusPill.className = 'px-3.5 py-1.5 rounded-xl bg-rose-950/95 backdrop-blur border border-rose-400 text-xs lg:text-sm font-black text-rose-300 shadow-xl';
+        captionLeft.textContent = `Without Step-Up, high current (${Math.round(phys.I_wire_amps).toLocaleString()} A) heats overhead wires & starves homes (${Math.round(phys.houseVoltageV)} V).`;
+      } else if (gridState.stepUpOn && !gridState.stepDownOn) {
+        stageStatusPill.textContent = `STEP-DOWN OFF: WIRES COOL, BUT HOUSES HIT BY LETHAL ${phys.wireVoltageKV} kV!`;
+        stageStatusPill.className = 'px-3.5 py-1.5 rounded-xl bg-rose-950/95 backdrop-blur border border-rose-400 text-xs lg:text-sm font-black text-rose-300 shadow-xl';
+        captionLeft.textContent = `Overhead wires stay cool at ${phys.wireVoltageKV} kV, but bypassing Step-Down sends lethal high voltage straight into homes!`;
+      } else {
+        stageStatusPill.textContent = `BOTH TRANSFORMERS OFF: HOT WIRES & LETHAL 25 kV IN HOUSES!`;
+        stageStatusPill.className = 'px-3.5 py-1.5 rounded-xl bg-rose-950/95 backdrop-blur border border-rose-400 text-xs lg:text-sm font-black text-rose-300 shadow-xl';
+        captionLeft.textContent = `Neither transformer is active: cables overheat from high current AND unreduced 25 kV destroys home appliances!`;
+      }
+      captionRight.textContent = `Wires: ${phys.lossMW.toFixed(1)} MW Lost | Houses: ${phys.houseVoltageV >= 1000 ? (phys.houseVoltageV / 1000).toFixed(0) + ' kV' : Math.round(phys.houseVoltageV) + ' V'}`;
+
+      // Responsive Horizontal Coordinates across the Canvas Width
+      const groundY = H * 0.78;
+      const sx = W * 0.095;      // Power Station X
+      const tx1X = W * 0.255;    // Step-Up Transformer X
+      const pylon1X = W * 0.43;  // Pylon 1 X
+      const pylon2X = W * 0.60;  // Pylon 2 X
+      const tx2X = W * 0.765;    // Step-Down Transformer X
+      const houseX = W * 0.905;  // Houses X
+
+      const scale = Math.min(W / 1150, H / 640);
+
+      // Subtle Sky / Horizon Grid & Ground
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+      ctx.lineWidth = 1;
+      for (let gx = 40; gx < W; gx += 48) {
+        ctx.beginPath(); ctx.moveTo(gx, 54); ctx.lineTo(gx, groundY); ctx.stroke();
+      }
+      ctx.fillStyle = '#070d19';
+      ctx.fillRect(0, groundY, W, H - groundY);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(W, groundY); ctx.stroke();
+
+      // Separate Zone Highlight Boxes (Wires Zone vs. Houses Zone)
+      const wireZoneX = tx1X + 46 * scale;
+      const wireZoneW = (tx2X - 46 * scale) - wireZoneX;
+      const wireZoneTop = H * 0.14;
+      const wireZoneH = groundY - wireZoneTop - 8;
+
+      drawRoundRect(
+        wireZoneX,
+        wireZoneTop,
+        wireZoneW,
+        wireZoneH,
+        16,
+        phys.wireSeverity === 'overheat' ? 'rgba(244, 63, 94, 0.09)' : 'rgba(56, 189, 248, 0.05)',
+        phys.wireSeverity === 'overheat' ? 'rgba(244, 63, 94, 0.55)' : 'rgba(56, 189, 248, 0.28)',
+        2
+      );
+
+      // Wire Zone Header Label
+      ctx.textAlign = 'center';
+      ctx.font = `900 ${Math.max(12, Math.round(14 * scale))}px Inter`;
+      ctx.fillStyle = phys.wireSeverity === 'overheat' ? '#fda4af' : '#7dd3fc';
+      ctx.fillText(
+        `OVERHEAD TRANSMISSION WIRES: ${phys.wireVoltageKV} kV  •  ${Math.round(phys.I_wire_amps).toLocaleString()} A  •  ${phys.wireStatus}`,
+        wireZoneX + wireZoneW / 2,
+        wireZoneTop + 22 * scale
+      );
+
+      // Houses Zone Highlight Box
+      const houseZoneX = tx2X + 46 * scale;
+      const houseZoneW = W - houseZoneX - 14;
+      drawRoundRect(
+        houseZoneX,
+        wireZoneTop,
+        houseZoneW,
+        wireZoneH,
+        16,
+        phys.houseSeverity === 'danger' ? 'rgba(244, 63, 94, 0.12)' : phys.houseSeverity === 'brownout' ? 'rgba(245, 158, 11, 0.08)' : 'rgba(16, 185, 129, 0.06)',
+        phys.houseSeverity === 'danger' ? 'rgba(244, 63, 94, 0.65)' : phys.houseSeverity === 'brownout' ? 'rgba(245, 158, 11, 0.45)' : 'rgba(16, 185, 129, 0.35)',
+        2
+      );
+
+      ctx.font = `900 ${Math.max(11, Math.round(13 * scale))}px Inter`;
+      ctx.fillStyle = phys.houseSeverity === 'danger' ? '#fda4af' : phys.houseSeverity === 'brownout' ? '#fcd34d' : '#6ee7b7';
+      ctx.fillText(
+        `HOUSES (${phys.houseVoltageV >= 1000 ? (phys.houseVoltageV / 1000).toFixed(0) + ' kV' : Math.round(phys.houseVoltageV) + ' V'})`,
+        houseZoneX + houseZoneW / 2,
+        wireZoneTop + 22 * scale
+      );
+
+      // -----------------------------------------------------------------------
+      // 1. POWER STATION (25 kV Generator)
+      // -----------------------------------------------------------------------
+      const stW = 104 * scale;
+      const stH = 92 * scale;
+      drawRoundRect(sx - stW / 2, groundY - stH, stW, stH, 10, '#1e293b', '#64748b', 2.5);
+      // Cooling Towers
+      for (let i = -1; i <= 0; i++) {
+        const tx = sx + i * 32 * scale - 4 * scale;
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.moveTo(tx - 15 * scale, groundY - stH);
+        ctx.lineTo(tx - 10 * scale, groundY - stH - 42 * scale);
+        ctx.lineTo(tx + 10 * scale, groundY - stH - 42 * scale);
+        ctx.lineTo(tx + 15 * scale, groundY - stH);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Steam Puffs
+        for (let s = 0; s < 3; s++) {
+          const prog = ((t * 0.45 + s * 0.33 + i * 0.2) % 1);
+          const puffY = groundY - stH - 48 * scale - prog * 42 * scale;
+          const puffX = tx + Math.sin(t * 2 + s) * 8 * scale + prog * 12 * scale;
+          ctx.fillStyle = `rgba(226, 232, 240, ${(1 - prog) * 0.32})`;
+          ctx.beginPath();
+          ctx.arc(puffX, puffY, (7 + prog * 12) * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.round(14 * scale)}px Inter`;
+      ctx.fillText('POWER STATION', sx, groundY + 22 * scale);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = `800 ${Math.round(13 * scale)}px "JetBrains Mono"`;
+      ctx.fillText(`${gridState.powerGenMW} MW @ 25 kV`, sx, groundY + 42 * scale);
+
+      // -----------------------------------------------------------------------
+      // 2. STEP-UP TRANSFORMER (Toggleable ON / OFF)
+      // -----------------------------------------------------------------------
+      const boxW = 76 * scale;
+      const boxH = 78 * scale;
+      const tx1Color = gridState.stepUpOn ? '#10b981' : '#f43f5e';
+      drawRoundRect(
+        tx1X - boxW / 2,
+        groundY - boxH,
+        boxW,
+        boxH,
+        12,
+        gridState.stepUpOn ? '#064e3b' : '#3f121d',
+        tx1Color,
+        3
+      );
+
+      if (gridState.stepUpOn) {
+        // Transformer Coil Rings
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(tx1X - 11 * scale, groundY - boxH * 0.52, 13 * scale, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(tx1X + 11 * scale, groundY - boxH * 0.52, 17 * scale, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        // Bypass Jumper Wire when OFF
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(tx1X - boxW / 2, groundY - boxH * 0.5);
+        ctx.lineTo(tx1X + boxW / 2, groundY - boxH * 0.5);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.fillStyle = gridState.stepUpOn ? '#6ee7b7' : '#fda4af';
+      ctx.font = `900 ${Math.round(13 * scale)}px Inter`;
+      ctx.fillText(`STEP-UP: ${gridState.stepUpOn ? 'ON' : 'OFF'}`, tx1X, groundY + 22 * scale);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = `800 ${Math.round(12 * scale)}px "JetBrains Mono"`;
+      ctx.fillText(gridState.stepUpOn ? `25→${gridState.stepUpVoltageKV} kV` : '25→25 kV', tx1X, groundY + 42 * scale);
+
+      // -----------------------------------------------------------------------
+      // 3. TRANSMISSION PYLONS & CABLES
+      // -----------------------------------------------------------------------
+      const pylonTopY = groundY - 195 * scale;
+      [pylon1X, pylon2X].forEach((px) => {
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(px - 22 * scale, groundY);
+        ctx.lineTo(px - 7 * scale, pylonTopY + 26 * scale);
+        ctx.lineTo(px, pylonTopY);
+        ctx.lineTo(px + 7 * scale, pylonTopY + 26 * scale);
+        ctx.lineTo(px + 22 * scale, groundY);
+        ctx.stroke();
+
+        // Crossbars
+        ctx.beginPath();
+        ctx.moveTo(px - 28 * scale, pylonTopY + 34 * scale); ctx.lineTo(px + 28 * scale, pylonTopY + 34 * scale);
+        ctx.moveTo(px - 22 * scale, pylonTopY + 64 * scale); ctx.lineTo(px + 22 * scale, pylonTopY + 64 * scale);
+        ctx.stroke();
+      });
+
+      // -----------------------------------------------------------------------
+      // 4. STEP-DOWN TRANSFORMER (Toggleable ON / OFF)
+      // -----------------------------------------------------------------------
+      const tx2Color = gridState.stepDownOn ? '#10b981' : '#f43f5e';
+      drawRoundRect(
+        tx2X - boxW / 2,
+        groundY - boxH,
+        boxW,
+        boxH,
+        12,
+        gridState.stepDownOn ? '#064e3b' : '#3f121d',
+        tx2Color,
+        3
+      );
+
+      if (gridState.stepDownOn) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(tx2X - 11 * scale, groundY - boxH * 0.52, 17 * scale, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#34d399';
+        ctx.beginPath(); ctx.arc(tx2X + 11 * scale, groundY - boxH * 0.52, 12 * scale, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(tx2X - boxW / 2, groundY - boxH * 0.5);
+        ctx.lineTo(tx2X + boxW / 2, groundY - boxH * 0.5);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.fillStyle = gridState.stepDownOn ? '#6ee7b7' : '#fda4af';
+      ctx.font = `900 ${Math.round(13 * scale)}px Inter`;
+      ctx.fillText(`STEP-DOWN: ${gridState.stepDownOn ? 'ON' : 'OFF'}`, tx2X, groundY + 22 * scale);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = `800 ${Math.round(12 * scale)}px "JetBrains Mono"`;
+      ctx.fillText(gridState.stepDownOn ? '→ 230 V' : `→ ${phys.wireVoltageKV} kV!`, tx2X, groundY + 42 * scale);
+
+      // -----------------------------------------------------------------------
+      // 5. HOUSES / HOMES (Reacts separately to Step-Down & Delivered Power)
+      // -----------------------------------------------------------------------
+      const hW = 86 * scale;
+      const hH = 74 * scale;
+      drawRoundRect(
+        houseX - hW / 2,
+        groundY - hH,
+        hW,
+        hH,
+        8,
+        '#1e293b',
+        phys.houseSeverity === 'danger' ? '#f43f5e' : '#64748b',
+        2.5
+      );
+      // Roof
+      ctx.fillStyle = phys.houseSeverity === 'danger' ? '#881337' : '#475569';
+      ctx.beginPath();
+      ctx.moveTo(houseX - hW * 0.58, groundY - hH);
+      ctx.lineTo(houseX, groundY - hH - 38 * scale);
+      ctx.lineTo(houseX + hW * 0.58, groundY - hH);
+      ctx.closePath();
+      ctx.fill();
+
+      // House Windows & Appliances
+      const winW = 22 * scale;
+      const winH = 22 * scale;
+      if (phys.houseSeverity === 'danger') {
+        // Over-voltage flashing / blown windows + electrical arcs!
+        const flash = Math.sin(t * 28) > 0;
+        ctx.fillStyle = flash ? '#ffffff' : '#f43f5e';
+        ctx.shadowColor = '#f43f5e';
+        ctx.shadowBlur = 24;
+        ctx.fillRect(houseX - 28 * scale, groundY - hH + 16 * scale, winW, winH);
+        ctx.fillRect(houseX + 6 * scale, groundY - hH + 16 * scale, winW, winH);
+        ctx.shadowBlur = 0;
+
+        // Lightning Sparks above roof
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2.5;
+        for (let sp = 0; sp < 3; sp++) {
+          const ang = t * 9 + sp * 2.1;
+          const bx = houseX + Math.cos(ang) * 28 * scale;
+          const by = groundY - hH - 25 * scale + Math.sin(ang * 1.4) * 14 * scale;
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + 8 * scale, by - 10 * scale);
+          ctx.lineTo(bx + 2 * scale, by - 12 * scale);
+          ctx.lineTo(bx + 12 * scale, by - 22 * scale);
+          ctx.stroke();
+        }
+      } else {
+        // Normal or Dim Windows based on delivered fraction
+        const brightness = Math.max(0.15, Math.min(1, phys.deliveryFraction));
+        ctx.fillStyle = `rgba(253, 224, 71, ${brightness})`;
+        if (brightness > 0.65) {
+          ctx.shadowColor = '#fde047';
+          ctx.shadowBlur = 16 * brightness;
+        }
+        ctx.fillRect(houseX - 28 * scale, groundY - hH + 16 * scale, winW, winH);
+        ctx.fillRect(houseX + 6 * scale, groundY - hH + 16 * scale, winW, winH);
+        ctx.shadowBlur = 0;
+      }
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.round(14 * scale)}px Inter`;
+      ctx.fillText('HOMES', houseX, groundY + 22 * scale);
+      ctx.fillStyle = phys.houseSeverity === 'danger' ? '#fda4af' : phys.houseSeverity === 'brownout' ? '#fcd34d' : '#34d399';
+      ctx.font = `800 ${Math.round(13 * scale)}px "JetBrains Mono"`;
+      ctx.fillText(
+        phys.houseVoltageV >= 1000 ? `${(phys.houseVoltageV / 1000).toFixed(0)} kV DANGER` : `${Math.round(phys.houseVoltageV)} V MAINS`,
+        houseX,
+        groundY + 42 * scale
+      );
+
+      // -----------------------------------------------------------------------
+      // 6. POWER LINES, THERMAL SAG, HEAT WAVES & MOVING CHARGE PARTICLES
+      // -----------------------------------------------------------------------
+      const heat = phys.wireHeatRatio;
+      const wireR = Math.round(56 + heat * 199);
+      const wireG = Math.round(189 - heat * 135);
+      const wireB = Math.round(248 - heat * 200);
+      const wireColor = `rgb(${wireR}, ${wireG}, ${wireB})`;
+      const sag = (14 + heat * 36) * scale;
+
+      const segments = [
+        { x1: sx + stW / 2, y1: groundY - stH * 0.65, x2: tx1X - boxW / 2, y2: groundY - boxH * 0.65, sag: 6 * scale, color: '#fbbf24' },
+        { x1: tx1X + boxW / 2, y1: groundY - boxH * 0.72, x2: pylon1X, y2: pylonTopY + 34 * scale, sag: sag * 0.7, color: wireColor, isGrid: true },
+        { x1: pylon1X, y1: pylonTopY + 34 * scale, x2: pylon2X, y2: pylonTopY + 34 * scale, sag: sag, color: wireColor, isGrid: true },
+        { x1: pylon2X, y1: pylonTopY + 34 * scale, x2: tx2X - boxW / 2, y2: groundY - boxH * 0.72, sag: sag * 0.7, color: wireColor, isGrid: true },
+        {
+          x1: tx2X + boxW / 2,
+          y1: groundY - boxH * 0.65,
+          x2: houseX - hW / 2,
+          y2: groundY - hH * 0.65,
+          sag: 6 * scale,
+          color: phys.houseSeverity === 'danger' ? '#f43f5e' : '#34d399'
+        }
+      ];
+
+      segments.forEach((seg) => {
+        ctx.save();
+        if (seg.isGrid && heat > 0.25) {
+          ctx.shadowColor = '#f43f5e';
+          ctx.shadowBlur = 18 * heat;
+        }
+        ctx.strokeStyle = seg.color;
+        ctx.lineWidth = seg.isGrid ? (3.5 + heat * 2.5) : 3.5;
+        ctx.beginPath();
+        ctx.moveTo(seg.x1, seg.y1);
+        const cx = (seg.x1 + seg.x2) / 2;
+        const cy = Math.max(seg.y1, seg.y2) + seg.sag;
+        ctx.quadraticCurveTo(cx, cy, seg.x2, seg.y2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Rising Thermal Heat Waves from Overhead Wires when hot
+        if (seg.isGrid && heat > 0.22) {
+          const waveCount = Math.ceil(heat * 6);
+          for (let w = 0; w < waveCount; w++) {
+            const u = (w + 0.5) / waveCount;
+            const wx = (1 - u) * (1 - u) * seg.x1 + 2 * (1 - u) * u * cx + u * u * seg.x2;
+            const wy = (1 - u) * (1 - u) * seg.y1 + 2 * (1 - u) * u * cy + u * u * seg.y2;
+            const rise = ((t * 45 + w * 13) % 36) * scale;
+            ctx.strokeStyle = `rgba(251, 113, 133, ${(1 - rise / (36 * scale)) * heat * 0.85})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(wx + Math.sin(t * 7 + w) * 4, wy - rise);
+            ctx.lineTo(wx - Math.sin(t * 7 + w) * 4, wy - rise - 10 * scale);
+            ctx.stroke();
+          }
+        }
+
+        // Animated Current Charge Dots
+        const speed = seg.isGrid
+          ? Math.min(2.2, 0.25 + (phys.I_wire_amps / 4500))
+          : 0.65;
+        const dotCount = seg.isGrid ? Math.min(10, Math.max(3, Math.round(phys.I_wire_amps / 1400))) : 3;
+
+        for (let d = 0; d < dotCount; d++) {
+          const u = ((t * speed + d / dotCount) % 1);
+          const dx = (1 - u) * (1 - u) * seg.x1 + 2 * (1 - u) * u * cx + u * u * seg.x2;
+          const dy = (1 - u) * (1 - u) * seg.y1 + 2 * (1 - u) * u * cy + u * u * seg.y2;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(dx, dy, (seg.isGrid ? 4 + heat * 2 : 3.5) * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // DRAW SLIDE 2: HOW A TRANSFORMER WORKS
+    // -------------------------------------------------------------------------
+    function drawTransformer(t) {
+      const phys = getTransformerPhysics();
+      const W = canvasW;
+      const H = canvasH;
+      ctx.clearRect(0, 0, W, H);
+
+      // Update Top Pill & Bottom Caption
+      stageStatusPill.textContent = txState.isAC
+        ? `${phys.typeBadge}  •  CHANGING MAGNETIC FLUX INDUCING ${phys.Vs.toFixed(1)} V`
+        : `DC BATTERY CONNECTED: STATIC MAGNETIC FIELD → ZERO INDUCED VOLTAGE`;
+      stageStatusPill.className = txState.isAC
+        ? 'px-3.5 py-1.5 rounded-xl bg-slate-900/95 backdrop-blur border border-cyan-400/60 text-xs lg:text-sm font-black text-cyan-300 shadow-xl'
+        : 'px-3.5 py-1.5 rounded-xl bg-rose-950/95 backdrop-blur border border-rose-400 text-xs lg:text-sm font-black text-rose-300 shadow-xl';
+
+      captionLeft.textContent = txState.isAC
+        ? `Primary (${txState.Np} turns) creates an alternating magnetic field → induces ${phys.Vs.toFixed(1)} V in Secondary (${txState.Ns} turns).`
+        : `Direct Current (DC) creates a constant magnetic field—with no change in flux, no voltage is induced!`;
+      captionRight.textContent = `Vp = ${txState.Vp} V  →  Vs = ${phys.Vs.toFixed(1)} V`;
+
+      const scale = Math.min(W / 1100, H / 640);
+      const cx = W * 0.5;
+      const cy = H * 0.5;
+
+      // Laminated Soft Iron Core
+      const coreW = 340 * scale;
+      const coreH = 260 * scale;
+      const limbW = 54 * scale;
+
+      drawRoundRect(cx - coreW / 2, cy - coreH / 2, coreW, coreH, 18, '#334155', '#94a3b8', 3);
+      drawRoundRect(
+        cx - coreW / 2 + limbW,
+        cy - coreH / 2 + limbW,
+        coreW - limbW * 2,
+        coreH - limbW * 2,
+        10,
+        '#03060d',
+        '#64748b',
+        2.5
+      );
+
+      // Core Label
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = `900 ${Math.round(13 * scale)}px Inter`;
+      ctx.textAlign = 'center';
+      ctx.fillText('LAMINATED SOFT IRON CORE', cx, cy - coreH / 2 - 12 * scale);
+
+      // Alternating Magnetic Field Lines inside the Iron Core
+      const acWave = txState.isAC ? Math.sin(t * 5) : 1.0;
+      const fluxStrength = Math.abs(acWave);
+      if (fluxStrength > 0.05) {
+        ctx.save();
+        ctx.strokeStyle = txState.isAC
+          ? `rgba(56, 189, 248, ${0.25 + fluxStrength * 0.65})`
+          : 'rgba(251, 113, 133, 0.55)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([12, 8]);
+        ctx.lineDashOffset = txState.isAC ? -acWave * 28 : 0;
+
+        for (let r = 0; r < 2; r++) {
+          const inset = (16 + r * 20) * scale;
+          ctx.strokeRect(
+            cx - coreW / 2 + inset,
+            cy - coreH / 2 + inset,
+            coreW - inset * 2,
+            coreH - inset * 2
+          );
+        }
+        ctx.restore();
+      }
+
+      // Primary Coil (Left Limb)
+      const leftLimbX = cx - coreW / 2 + limbW / 2;
+      const pTurnsDraw = Math.max(4, Math.min(18, Math.round(txState.Np / 5.5)));
+      const coilTop = cy - coreH / 2 + limbW + 8 * scale;
+      const coilBot = cy + coreH / 2 - limbW - 8 * scale;
+
+      for (let i = 0; i < pTurnsDraw; i++) {
+        const ty = coilTop + (i / (pTurnsDraw - 1)) * (coilBot - coilTop);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 4.5 * scale;
+        ctx.beginPath();
+        ctx.moveTo(leftLimbX - limbW * 0.68, ty - 3 * scale);
+        ctx.lineTo(leftLimbX + limbW * 0.68, ty + 3 * scale);
+        ctx.stroke();
+      }
+
+      // Secondary Coil (Right Limb)
+      const rightLimbX = cx + coreW / 2 - limbW / 2;
+      const sTurnsDraw = Math.max(4, Math.min(26, Math.round(txState.Ns / 7.5)));
+      for (let i = 0; i < sTurnsDraw; i++) {
+        const ty = coilTop + (i / (sTurnsDraw - 1)) * (coilBot - coilTop);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4 * scale;
+        ctx.beginPath();
+        ctx.moveTo(rightLimbX - limbW * 0.68, ty - 3 * scale);
+        ctx.lineTo(rightLimbX + limbW * 0.68, ty + 3 * scale);
+        ctx.stroke();
+      }
+
+      // Primary Supply Box (Left)
+      const pBoxX = cx - coreW / 2 - 140 * scale;
+      drawRoundRect(pBoxX - 58 * scale, cy - 44 * scale, 116 * scale, 88 * scale, 14, '#1e293b', '#fbbf24', 2.5);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = `900 ${Math.round(13 * scale)}px Inter`;
+      ctx.fillText(txState.isAC ? 'AC INPUT' : 'DC BATTERY', pBoxX, cy - 16 * scale);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.round(18 * scale)}px "JetBrains Mono"`;
+      ctx.fillText(`${txState.Vp} V`, pBoxX, cy + 12 * scale);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = `700 ${Math.round(12 * scale)}px Inter`;
+      ctx.fillText(`Np = ${txState.Np}`, pBoxX, cy + 32 * scale);
+
+      // Leads from Primary Supply to Primary Coil
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(pBoxX + 58 * scale, cy - 22 * scale);
+      ctx.lineTo(leftLimbX - limbW * 0.68, coilTop);
+      ctx.moveTo(pBoxX + 58 * scale, cy + 22 * scale);
+      ctx.lineTo(leftLimbX - limbW * 0.68, coilBot);
+      ctx.stroke();
+
+      // Secondary Output / Bulb Load Box (Right)
+      const sBoxX = cx + coreW / 2 + 140 * scale;
+      const activeOutput = txState.isAC || txState.dcTransient > 0.05;
+      drawRoundRect(
+        sBoxX - 58 * scale,
+        cy - 44 * scale,
+        116 * scale,
+        88 * scale,
+        14,
+        '#1e293b',
+        activeOutput ? '#38bdf8' : '#f43f5e',
+        2.5
+      );
+      ctx.fillStyle = activeOutput ? '#38bdf8' : '#fda4af';
+      ctx.font = `900 ${Math.round(13 * scale)}px Inter`;
+      ctx.fillText('OUTPUT (Vs)', sBoxX, cy - 16 * scale);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.round(18 * scale)}px "JetBrains Mono"`;
+      ctx.fillText(`${phys.Vs.toFixed(1)} V`, sBoxX, cy + 12 * scale);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = `700 ${Math.round(12 * scale)}px Inter`;
+      ctx.fillText(`Ns = ${txState.Ns}`, sBoxX, cy + 32 * scale);
+
+      // Leads from Secondary Coil to Secondary Output
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(rightLimbX + limbW * 0.68, coilTop);
+      ctx.lineTo(sBoxX - 58 * scale, cy - 22 * scale);
+      ctx.moveTo(rightLimbX + limbW * 0.68, coilBot);
+      ctx.lineTo(sBoxX - 58 * scale, cy + 22 * scale);
+      ctx.stroke();
+    }
+
+    // -------------------------------------------------------------------------
+    // MAIN ANIMATION LOOP & EVENT LISTENERS
+    // -------------------------------------------------------------------------
+    let lastFrameTime = performance.now();
+    function animate(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      simTime += dt;
+
+      if (!txState.isAC && txState.dcTransient > 0) {
+        txState.dcTransient = Math.max(0, txState.dcTransient - dt * 1.8);
+        if (currentSlide === 1) updateTransformerReadouts();
+      }
+
+      if (currentSlide === 0) {
+        drawNationalGrid(simTime);
+      } else {
+        drawTransformer(simTime);
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    document.getElementById('tab-0').onclick = () => switchSlide(0);
+    document.getElementById('tab-1').onclick = () => switchSlide(1);
+    document.getElementById('prev-slide-btn').onclick = () => switchSlide(currentSlide - 1);
+    document.getElementById('next-slide-btn').onclick = () => switchSlide(currentSlide + 1);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') switchSlide(currentSlide + 1);
+      if (e.key === 'ArrowLeft') switchSlide(currentSlide - 1);
+    });
+
+    // Boot
+    switchSlide(0);
+    resizeCanvas();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
