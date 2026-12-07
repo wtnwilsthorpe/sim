@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AQA A-Level Chemistry: Acylation (Nucleophilic Addition–Elimination)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap');
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #ffffff;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #simCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background-color: #ffffff;
+      touch-action: manipulation;
+    }
+  </style>
+</head>
+<body class="bg-white text-slate-900 select-none overflow-hidden">
+
+  <!-- Top Classroom Control Header -->
+  <header class="w-full shrink-0 bg-slate-50 border-b-2 border-slate-200 px-3 py-2 lg:px-5">
+    <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="inline-block bg-blue-600 text-white text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md shrink-0">
+            AQA Year 13 Chemistry
+          </span>
+          <h1 class="text-base sm:text-lg lg:text-xl font-black tracking-tight text-slate-900 truncate">
+            Acylation: Nucleophilic Addition–Elimination
+          </h1>
+        </div>
+        <p class="hidden sm:block text-xs font-semibold text-slate-600 mt-0.5 truncate">
+          Displayed Particle Model &amp; Curly Arrow Mechanism • Click product cards to reveal names &amp; formulas
+        </p>
+      </div>
+
+      <!-- Reactant Selectors -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-4 shrink-0">
+        <!-- Acylating Agent -->
+        <div class="flex flex-col gap-0.5">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+            1. Acylating Agent
+          </span>
+          <div id="agentGroup" class="inline-flex bg-slate-200 p-0.5 rounded-xl gap-1">
+            <button type="button" data-agent="chloride"
+              class="agent-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm transition cursor-pointer">
+              Ethanoyl Chloride
+            </button>
+            <button type="button" data-agent="anhydride"
+              class="agent-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-700 hover:bg-white/60 transition cursor-pointer">
+              Ethanoic Anhydride
+            </button>
+          </div>
+        </div>
+
+        <!-- Nucleophile -->
+        <div class="flex flex-col gap-0.5">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+            2. Nucleophile
+          </span>
+          <div id="nucGroup" class="inline-flex flex-wrap bg-slate-200 p-0.5 rounded-xl gap-1">
+            <button type="button" data-nuc="water"
+              class="nuc-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm transition cursor-pointer">
+              Water
+            </button>
+            <button type="button" data-nuc="propanol"
+              class="nuc-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-700 hover:bg-white/60 transition cursor-pointer">
+              Propan-1-ol
+            </button>
+            <button type="button" data-nuc="ammonia"
+              class="nuc-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-700 hover:bg-white/60 transition cursor-pointer">
+              Ammonia
+            </button>
+            <button type="button" data-nuc="propanamine"
+              class="nuc-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-700 hover:bg-white/60 transition cursor-pointer">
+              Propan-1-amine
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Canvas Stage -->
+  <main class="relative flex-1 basis-auto min-h-0 w-full bg-white flex flex-col overflow-hidden">
+    <div id="canvasWrapper" class="relative flex-1 min-h-0 w-full h-full overflow-hidden">
+      <canvas id="simCanvas"></canvas>
+
+      <!-- Particle Legend (Top Left) -->
+      <div class="hidden md:flex items-center gap-2.5 bg-white/95 border border-slate-200 rounded-xl px-3 py-1.5 shadow-sm absolute top-2.5 left-3 pointer-events-none">
+        <div class="flex items-center gap-1 text-[11px] font-extrabold text-slate-800">
+          <span class="w-3 h-3 rounded-full bg-slate-700 border border-slate-900 inline-block"></span>C
+        </div>
+        <div class="flex items-center gap-1 text-[11px] font-extrabold text-slate-800">
+          <span class="w-3 h-3 rounded-full bg-slate-50 border border-slate-600 inline-block"></span>H
+        </div>
+        <div class="flex items-center gap-1 text-[11px] font-extrabold text-slate-800">
+          <span class="w-3 h-3 rounded-full bg-red-500 border border-red-900 inline-block"></span>O
+        </div>
+        <div class="flex items-center gap-1 text-[11px] font-extrabold text-slate-800">
+          <span class="w-3 h-3 rounded-full bg-blue-500 border border-blue-900 inline-block"></span>N
+        </div>
+        <div class="flex items-center gap-1 text-[11px] font-extrabold text-slate-800">
+          <span class="w-3 h-3 rounded-full bg-emerald-500 border border-emerald-900 inline-block"></span>Cl
+        </div>
+        <div class="flex items-center gap-1 text-[11px] font-extrabold text-slate-800">
+          <span class="w-3 h-3 rounded-full bg-slate-500 border border-slate-800 inline-block"></span>CH₃ / C₃H₇
+        </div>
+      </div>
+
+      <!-- Display Toggles (Top Right) -->
+      <div class="flex items-center gap-2 absolute top-2.5 right-3">
+        <button type="button" id="toggleChargesBtn"
+          class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-700 border-2 border-blue-300 shadow-sm hover:bg-blue-100 transition cursor-pointer">
+          δ⁺ / δ⁻ &amp; Lone Pairs: ON
+        </button>
+        <button type="button" id="replayBtn"
+          class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-800 border-2 border-slate-300 shadow-sm hover:bg-slate-100 transition cursor-pointer">
+          ↻ Replay Step
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Step Narration & Navigation Bar -->
+  <footer class="w-full shrink-0 bg-slate-50 border-t-2 border-slate-200 px-3 py-2.5 lg:px-5">
+    <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 mb-0.5">
+          <span id="stageBadge" class="inline-block bg-blue-600 text-white text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+            Stage 1 of 4
+          </span>
+          <span id="liveIndicator" class="text-[11px] font-bold text-emerald-700 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping inline-block"></span>
+            Live Particle Motion
+          </span>
+        </div>
+        <h2 id="stageTitle" class="text-sm sm:text-base font-black text-slate-900 truncate">
+          Nucleophilic Attack on Polarised Carbonyl
+        </h2>
+        <p id="stageDesc" class="text-xs font-medium text-slate-600 leading-snug line-clamp-2">
+          Electronegative atoms polarise the carbonyl carbon (δ⁺). A lone pair on the nucleophile attacks C(δ⁺) while π-electrons move onto oxygen.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button type="button" id="playAllBtn"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 active:scale-[0.99] transition cursor-pointer">
+          ▶ Play Full Reaction
+        </button>
+        <button type="button" id="prevBtn" disabled
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-800 border-2 border-slate-300 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">
+          ← Back
+        </button>
+        <button type="button" id="nextBtn"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-blue-600 text-white shadow-sm hover:bg-blue-700 disabled:bg-slate-400 disabled:cursor-not-allowed transition cursor-pointer">
+          Next Stage →
+        </button>
+        <button type="button" id="furtherBtn" style="display: none;"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-600 text-white shadow-md hover:bg-amber-700 animate-pulse transition cursor-pointer">
+          ⚡ React Free H⁺ with Excess Base
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const canvas = document.getElementById("simCanvas");
+      const ctx = canvas.getContext("2d");
+      const wrapper = document.getElementById("canvasWrapper");
+
+      // Reaction product lookup table (hidden until clicked on canvas)
+      const REACTION_DATA = {
+        chloride: {
+          water: {
+            mainName: "Ethanoic acid",
+            mainFormula: "CH₃COOH",
+            byName: "Hydrogen chloride",
+            byFormula: "HCl (steamy fumes)",
+            hasFurther: false
+          },
+          propanol: {
+            mainName: "Propyl ethanoate",
+            mainFormula: "CH₃COOCH₂CH₂CH₃",
+            byName: "Hydrogen chloride",
+            byFormula: "HCl (steamy fumes)",
+            hasFurther: false
+          },
+          ammonia: {
+            mainName: "Ethanamide",
+            mainFormula: "CH₃CONH₂",
+            byName: "Hydrogen chloride",
+            byFormula: "HCl",
+            saltName: "Ammonium chloride",
+            saltFormula: "NH₄⁺Cl⁻ (white smoke)",
+            hasFurther: true
+          },
+          propanamine: {
+            mainName: "N-propylethanamide",
+            mainFormula: "CH₃CONHCH₂CH₂CH₃",
+            byName: "Hydrogen chloride",
+            byFormula: "HCl",
+            saltName: "Propylammonium chloride",
+            saltFormula: "CH₃CH₂CH₂NH₃⁺Cl⁻",
+            hasFurther: true
+          }
+        },
+        anhydride: {
+          water: {
+            mainName: "Ethanoic acid (2 mol)",
+            mainFormula: "CH₃COOH",
+            byName: "Ethanoic acid",
+            byFormula: "CH₃COOH",
+            hasFurther: false
+          },
+          propanol: {
+            mainName: "Propyl ethanoate",
+            mainFormula: "CH₃COOCH₂CH₂CH₃",
+            byName: "Ethanoic acid",
+            byFormula: "CH₃COOH",
+            hasFurther: false
+          },
+          ammonia: {
+            mainName: "Ethanamide",
+            mainFormula: "CH₃CONH₂",
+            byName: "Ethanoic acid",
+            byFormula: "CH₃COOH",
+            saltName: "Ammonium ethanoate",
+            saltFormula: "CH₃COO⁻NH₄⁺",
+            hasFurther: true
+          },
+          propanamine: {
+            mainName: "N-propylethanamide",
+            mainFormula: "CH₃CONHCH₂CH₂CH₃",
+            byName: "Ethanoic acid",
+            byFormula: "CH₃COOH",
+            saltName: "Propylammonium ethanoate",
+            saltFormula: "CH₃COO⁻CH₃CH₂CH₂NH₃⁺",
+            hasFurther: true
+          }
+        }
+      };
+
+      const STAGES = [
+        {
+          badge: "Stage 1 of 4 • Nucleophilic Attack",
+          title: "Polarised Carbonyl & Lone Pair Attack",
+          desc: "Electronegative atoms draw electron density away from the carbonyl carbon (δ⁺). A lone pair on the nucleophile attacks C(δ⁺) while the C=O π-bond shifts onto oxygen."
+        },
+        {
+          badge: "Stage 2 of 4 • Addition Intermediate",
+          title: "Tetrahedral Addition Intermediate Formed",
+          desc: "The π-bond breaks to form a negatively charged alkoxide oxygen (O⁻), and the nucleophile forms a bond to carbon with a positive formal charge."
+        },
+        {
+          badge: "Stage 3 of 4 • Elimination",
+          title: "Reforming C=O & Expelling Leaving Group",
+          desc: "Electron density from O⁻ reforms the C=O double bond and expels the leaving group (Cl⁻ or CH₃COO⁻) with its bonding electron pair."
+        },
+        {
+          badge: "Stage 4 of 4 • Products Formed",
+          title: "Deprotonation & Products Formed",
+          desc: "Loss of H⁺ forms the neutral organic product and by-product. Click any dashed card below to reveal the product name and formula."
+        },
+        {
+          badge: "Stage 5 • Acid–Base Salt Formation",
+          title: "Free H⁺ Reacts with Excess Ammonia / Amine",
+          desc: "Because ammonia and amines are basic, a second molecule accepts the free H⁺ ion via a dative covalent bond to form an ammonium or alkylammonium salt."
+        }
+      ];
+
+      // CPK Particle styles for clear classroom projection on white
+      const ATOMS = {
+        C:  { fill: "#334155", stroke: "#0f172a", text: "#ffffff", r: 22 },
+        O:  { fill: "#ef4444", stroke: "#991b1b", text: "#ffffff", r: 21 },
+        N:  { fill: "#3b82f6", stroke: "#1e3a8a", text: "#ffffff", r: 22 },
+        Cl: { fill: "#10b981", stroke: "#065f46", text: "#ffffff", r: 25 },
+        H:  { fill: "#f8fafc", stroke: "#334155", text: "#0f172a", r: 15 },
+        R:  { fill: "#64748b", stroke: "#1e293b", text: "#ffffff", r: 25 }
+      };
+
+      const state = {
+        agent: "chloride",
+        nuc: "water",
+        stage: 0,
+        progress: 1.0,
+        autoPlay: false,
+        autoPauseTimer: 0,
+        showCharges: true,
+        revealed: { main: false, by: false, salt: false },
+        hitboxes: [],
+        viewW: 1100,
+        viewH: 520,
+        elapsed: 0
+      };
+
+      function resizeCanvas() {
+        try {
+          const rect = wrapper.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          state.viewW = Math.max(320, Math.floor(rect.width));
+          state.viewH = Math.max(220, Math.floor(rect.height));
+          canvas.width = Math.floor(state.viewW * dpr);
+          canvas.height = Math.floor(state.viewH * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        } catch (err) {
+          console.error("Canvas resize error:", err);
+        }
+      }
+
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function shadeHex(hex, amt) {
+        const clean = hex.replace("#", "");
+        const num = parseInt(clean, 16);
+        const r = Math.min(255, Math.max(0, ((num >> 16) & 255) + amt));
+        const g = Math.min(255, Math.max(0, ((num >> 8) & 255) + amt));
+        const b = Math.min(255, Math.max(0, (num & 255) + amt));
+        return "rgb(" + r + "," + g + "," + b + ")";
+      }
+
+      function drawBond(x1, y1, x2, y2, order, dashed, color) {
+        ctx.save();
+        ctx.strokeStyle = color || "#1e293b";
+        ctx.lineCap = "round";
+        if (dashed) {
+          ctx.setLineDash([7, 6]);
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+          ctx.restore();
+          return;
+        }
+
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 1) {
+          ctx.restore();
+          return;
+        }
+        const nx = -dy / len;
+        const ny = dx / len;
+
+        if (order === 1) {
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        } else if (order === 2) {
+          const offset = 5.5;
+          ctx.lineWidth = 3.8;
+          ctx.beginPath();
+          ctx.moveTo(x1 + nx * offset, y1 + ny * offset);
+          ctx.lineTo(x2 + nx * offset, y2 + ny * offset);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(x1 - nx * offset, y1 - ny * offset);
+          ctx.lineTo(x2 - nx * offset, y2 - ny * offset);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawParticle(x, y, type, label, charge, delta) {
+        const spec = ATOMS[type] || ATOMS.C;
+        const radius = label && label.length > 3 ? spec.r + 7 : spec.r;
+
+        ctx.save();
+        ctx.shadowColor = "rgba(15, 23, 42, 0.16)";
+        ctx.shadowBlur = 7;
+        ctx.shadowOffsetY = 3;
+
+        const grad = ctx.createRadialGradient(
+          x - radius * 0.3,
+          y - radius * 0.3,
+          radius * 0.1,
+          x,
+          y,
+          radius
+        );
+        grad.addColorStop(0, shadeHex(spec.fill, 38));
+        grad.addColorStop(1, spec.fill);
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowColor = "transparent";
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = spec.stroke;
+        ctx.stroke();
+
+        ctx.fillStyle = spec.text;
+        ctx.font = "800 " + (label && label.length > 3 ? "13px" : "17px") + " Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, x, y + 0.5);
+
+        if (charge) {
+          const bx = x + radius * 0.78;
+          const by = y - radius * 0.78;
+          ctx.fillStyle = charge === "+" ? "#dc2626" : "#2563eb";
+          ctx.beginPath();
+          ctx.arc(bx, by, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 15px Inter, sans-serif";
+          ctx.fillText(charge, bx, by + 0.5);
+        }
+
+        if (delta && state.showCharges) {
+          ctx.fillStyle = delta === "δ+" ? "#dc2626" : "#2563eb";
+          ctx.font = "800 16px Inter, sans-serif";
+          ctx.fillText(delta, x, y - radius - 12);
+        }
+
+        ctx.restore();
+      }
+
+      function drawLonePair(x, y, angle) {
+        if (!state.showCharges) return;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.fillStyle = "#2563eb";
+        ctx.beginPath();
+        ctx.arc(-4.5, 0, 3.2, 0, Math.PI * 2);
+        ctx.arc(4.5, 0, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawCurlyArrow(x1, y1, cx, cy, x2, y2, color) {
+        ctx.save();
+        const strokeColor = color || "#dc2626";
+        ctx.strokeStyle = strokeColor;
+        ctx.fillStyle = strokeColor;
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo(cx, cy, x2, y2);
+        ctx.stroke();
+
+        const angle = Math.atan2(y2 - cy, x2 - cx);
+        const headLen = 12;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawRoundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function drawProductCard(centerX, centerY, w, h, key, name, formula, tag) {
+        const x = centerX - w / 2;
+        const y = centerY - h / 2;
+        state.hitboxes.push({ x: x, y: y, w: w, h: h, key: key });
+
+        const isOpen = state.revealed[key];
+        ctx.save();
+        ctx.translate(x, y);
+
+        if (!isOpen) {
+          ctx.fillStyle = "#f8fafc";
+          ctx.strokeStyle = "#475569";
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([7, 5]);
+          drawRoundedRect(0, 0, w, h, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = "#1e293b";
+          ctx.font = "700 13px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("Click to reveal: " + tag, w / 2, h / 2);
+        } else {
+          ctx.fillStyle = "#ecfdf5";
+          ctx.strokeStyle = "#059669";
+          ctx.lineWidth = 2.5;
+          drawRoundedRect(0, 0, w, h, 10);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#065f46";
+          ctx.font = "800 15px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(name, w / 2, h / 2 - 9);
+
+          ctx.fillStyle = "#047857";
+          ctx.font = "700 13px monospace";
+          ctx.fillText(formula, w / 2, h / 2 + 10);
+        }
+
+        ctx.restore();
+      }
+
+      function interpolateStagePos(points, bobX, bobY) {
+        const cur = points[state.stage];
+        let baseX = cur.x;
+        let baseY = cur.y;
+        if (state.stage > 0 && state.progress < 1) {
+          const prev = points[state.stage - 1];
+          const t = easeInOutCubic(state.progress);
+          baseX = lerp(prev.x, cur.x, t);
+          baseY = lerp(prev.y, cur.y, t);
+        }
+        return {
+          x: baseX + (bobX || 0),
+          y: baseY + (bobY || 0)
+        };
+      }
+
+      function render() {
+        const w = state.viewW;
+        const h = state.viewH;
+        ctx.clearRect(0, 0, w, h);
+        state.hitboxes = [];
+
+        // Subtle classroom coordinate grid
+        ctx.save();
+        ctx.strokeStyle = "#f1f5f9";
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < w; gx += 40) {
+          ctx.beginPath();
+          ctx.moveTo(gx, 0);
+          ctx.lineTo(gx, h);
+          ctx.stroke();
+        }
+        for (let gy = 0; gy < h; gy += 40) {
+          ctx.beginPath();
+          ctx.moveTo(0, gy);
+          ctx.lineTo(w, gy);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Responsive virtual coordinate space (1100 x 520) scaled uniformly to fit any screen height
+        const virtualW = 1100;
+        const virtualH = 520;
+        const scale = Math.min(w / virtualW, h / virtualH);
+        const offsetX = (w - virtualW * scale) / 2;
+        const offsetY = (h - virtualH * scale) / 2;
+
+        ctx.save();
+        ctx.translate(offsetX, offsetY);
+        ctx.scale(scale, scale);
+
+        const t = easeInOutCubic(state.progress);
+        const cx = virtualW * 0.44;
+        const cy = virtualH * 0.44;
+
+        const isAnhydride = state.agent === "anhydride";
+        const isNitrogen = state.nuc === "ammonia" || state.nuc === "propanamine";
+        const hasAlkyl = state.nuc === "propanol" || state.nuc === "propanamine";
+        const info = REACTION_DATA[state.agent][state.nuc];
+
+        // Gentle thermal motion so the teacher sees live animation even while paused on a stage
+        const pulse = Math.sin(state.elapsed * 2.6);
+        const bobAcylY = pulse * 3.0;
+        const bobNucX = state.stage === 0 ? Math.cos(state.elapsed * 2.6) * 5.0 : 0;
+        const bobNucY = state.stage === 0 ? -pulse * 3.0 : bobAcylY;
+        const bobLgX = state.stage >= 2 ? Math.sin(state.elapsed * 2.2) * 3.5 : 0;
+        const bobLgY = state.stage >= 2 ? Math.cos(state.elapsed * 2.2) * 3.0 : bobAcylY;
+
+        // Coordinates for all 5 stages (0..4)
+        const C = interpolateStagePos([
+          { x: cx - 80, y: cy - 12 },
+          { x: cx - 35, y: cy - 12 },
+          { x: cx - 65, y: cy - 12 },
+          { x: cx - 155, y: cy - 26 },
+          { x: cx - 210, y: cy - 35 }
+        ], 0, bobAcylY);
+
+        const acylMe = { x: C.x - 82, y: C.y - 45 };
+
+        const O_carb = interpolateStagePos([
+          { x: cx - 80, y: cy - 96 },
+          { x: cx - 35, y: cy - 98 },
+          { x: cx - 65, y: cy - 96 },
+          { x: cx - 155, y: cy - 110 },
+          { x: cx - 210, y: cy - 118 }
+        ], 0, bobAcylY);
+
+        const LG = interpolateStagePos([
+          { x: cx - 80, y: cy + 76 },
+          { x: cx - 112, y: cy + 58 },
+          { x: cx + 75, y: cy + 66 },
+          { x: cx + 115, y: cy + 62 },
+          { x: cx + 95, y: cy + 58 }
+        ], bobLgX, bobLgY);
+
+        const NUC = interpolateStagePos([
+          { x: cx + 125, y: cy - 12 },
+          { x: cx + 52, y: cy + 18 },
+          { x: cx + 18, y: cy + 30 },
+          { x: cx - 72, y: cy + 34 },
+          { x: cx - 128, y: cy + 25 }
+        ], bobNucX, bobNucY);
+
+        const sub1 = { x: NUC.x + 66, y: NUC.y - 36 };
+        const hExtraN = { x: NUC.x + 12, y: NUC.y + 68 };
+
+        const hLeave = interpolateStagePos([
+          { x: cx + 190, y: cy + 34 },
+          { x: cx + 98, y: cy + 86 },
+          { x: cx + 65, y: cy + 98 },
+          { x: cx + 115, y: cy - 6 },
+          { x: cx + 95, y: cy - 8 }
+        ], state.stage >= 3 ? bobLgX : bobNucX, state.stage >= 3 ? bobLgY : bobNucY);
+
+        // --- DRAW COVALENT BONDS ---
+        drawBond(acylMe.x, acylMe.y, C.x, C.y, 1, false);
+        drawBond(C.x, C.y, O_carb.x, O_carb.y, state.stage === 1 ? 1 : 2, false);
+
+        if (state.stage <= 1) {
+          drawBond(C.x, C.y, LG.x, LG.y, 1, false);
+        } else if (state.stage === 2 && state.progress < 0.7) {
+          drawBond(C.x, C.y, LG.x, LG.y, 1, true, "#94a3b8");
+        }
+
+        // Ethanoic anhydride second half: -C(=O)CH3
+        let anhC = null;
+        let anhO = null;
+        let anhMe = null;
+        if (isAnhydride) {
+          anhC = { x: LG.x, y: LG.y + 66 };
+          anhO = { x: LG.x + 74, y: LG.y + 66 };
+          anhMe = { x: LG.x - 66, y: LG.y + 105 };
+          drawBond(LG.x, LG.y, anhC.x, anhC.y, 1, false);
+          drawBond(anhC.x, anhC.y, anhO.x, anhO.y, 2, false);
+          drawBond(anhC.x, anhC.y, anhMe.x, anhMe.y, 1, false);
+        }
+
+        // Nucleophile to carbonyl carbon bond
+        if (state.stage === 0) {
+          drawBond(NUC.x, NUC.y, C.x, C.y, 1, true, "#2563eb");
+        } else {
+          drawBond(NUC.x, NUC.y, C.x, C.y, 1, false);
+        }
+
+        drawBond(NUC.x, NUC.y, sub1.x, sub1.y, 1, false);
+        if (isNitrogen) {
+          drawBond(NUC.x, NUC.y, hExtraN.x, hExtraN.y, 1, false);
+        }
+
+        if (state.stage <= 2) {
+          drawBond(NUC.x, NUC.y, hLeave.x, hLeave.y, 1, false);
+        } else if (state.stage === 3) {
+          drawBond(LG.x, LG.y, hLeave.x, hLeave.y, 1, false);
+        }
+
+        // Stage 5 (index 4): Excess ammonia/amine molecule accepting H+
+        let baseN = null;
+        let baseSub = null;
+        let baseH1 = null;
+        let baseH2 = null;
+        let movingH = null;
+
+        if (state.stage === 4 && isNitrogen) {
+          baseN = { x: cx + 275, y: cy + 50 + bobLgY };
+          baseSub = { x: baseN.x + 62, y: baseN.y - 42 };
+          baseH1 = { x: baseN.x + 62, y: baseN.y + 42 };
+          baseH2 = { x: baseN.x, y: baseN.y + 72 };
+
+          movingH = {
+            x: lerp(hLeave.x, baseN.x - 64, t),
+            y: lerp(hLeave.y, baseN.y - 22, t)
+          };
+
+          drawBond(baseN.x, baseN.y, baseSub.x, baseSub.y, 1, false);
+          drawBond(baseN.x, baseN.y, baseH1.x, baseH1.y, 1, false);
+          drawBond(baseN.x, baseN.y, baseH2.x, baseH2.y, 1, false);
+
+          if (t < 0.5) {
+            drawBond(LG.x, LG.y, movingH.x, movingH.y, 1, false);
+            drawBond(baseN.x, baseN.y, movingH.x, movingH.y, 1, true, "#d97706");
+          } else {
+            drawBond(baseN.x, baseN.y, movingH.x, movingH.y, 1, false);
+          }
+        }
+
+        // --- DRAW ATOMS ---
+        drawParticle(acylMe.x, acylMe.y, "R", "CH₃", null, null);
+        drawParticle(C.x, C.y, "C", "C", null, state.stage === 0 ? "δ+" : null);
+        drawParticle(O_carb.x, O_carb.y, "O", "O", state.stage === 1 ? "-" : null, state.stage === 0 ? "δ-" : null);
+
+        const lgCharge = (state.stage === 2 || (state.stage === 4 && t > 0.5)) ? "-" : null;
+        const lgDelta = state.stage === 0 ? "δ-" : null;
+        if (isAnhydride) {
+          drawParticle(LG.x, LG.y, "O", "O", lgCharge, lgDelta);
+          drawParticle(anhC.x, anhC.y, "C", "C", null, null);
+          drawParticle(anhO.x, anhO.y, "O", "O", null, null);
+          drawParticle(anhMe.x, anhMe.y, "R", "CH₃", null, null);
+        } else {
+          drawParticle(LG.x, LG.y, "Cl", "Cl", lgCharge, lgDelta);
+        }
+
+        const nucKind = isNitrogen ? "N" : "O";
+        const nucCharge = (state.stage === 1 || state.stage === 2) ? "+" : null;
+        const nucDelta = state.stage === 0 ? "δ-" : null;
+        drawParticle(NUC.x, NUC.y, nucKind, nucKind, nucCharge, nucDelta);
+
+        if (hasAlkyl) {
+          drawParticle(sub1.x, sub1.y, "R", "C₃H₇", null, null);
+        } else {
+          drawParticle(sub1.x, sub1.y, "H", "H", null, null);
+        }
+
+        if (isNitrogen) {
+          drawParticle(hExtraN.x, hExtraN.y, "H", "H", null, null);
+        }
+
+        if (state.stage !== 4) {
+          drawParticle(hLeave.x, hLeave.y, "H", "H", null, null);
+        } else if (isNitrogen) {
+          drawParticle(movingH.x, movingH.y, "H", "H", null, null);
+          drawParticle(baseN.x, baseN.y, "N", "N", t > 0.5 ? "+" : null, null);
+          drawParticle(baseSub.x, baseSub.y, hasAlkyl ? "R" : "H", hasAlkyl ? "C₃H₇" : "H", null, null);
+          drawParticle(baseH1.x, baseH1.y, "H", "H", null, null);
+          drawParticle(baseH2.x, baseH2.y, "H", "H", null, null);
+        }
+
+        // --- CURLY ARROWS & LONE PAIRS ---
+        if (state.stage === 0) {
+          const lpX = NUC.x - 30;
+          const lpY = NUC.y - 2;
+          drawLonePair(lpX, lpY, Math.PI / 2);
+          drawCurlyArrow(lpX - 4, lpY, (lpX + C.x) / 2, lpY - 34, C.x + 24, C.y - 4, "#dc2626");
+
+          const midX = (C.x + O_carb.x) / 2 + 6;
+          const midY = (C.y + O_carb.y) / 2;
+          drawCurlyArrow(midX, midY, midX + 26, midY - 16, O_carb.x + 22, O_carb.y + 4, "#dc2626");
+        } else if (state.stage === 1) {
+          const lpX = O_carb.x + 28;
+          const lpY = O_carb.y + 8;
+          drawLonePair(lpX, lpY, Math.PI / 4);
+          drawCurlyArrow(lpX, lpY + 4, O_carb.x + 30, (O_carb.y + C.y) / 2, C.x + 14, C.y - 16, "#dc2626");
+
+          const midX = (C.x + LG.x) / 2;
+          const midY = (C.y + LG.y) / 2;
+          drawCurlyArrow(midX, midY, midX - 24, midY + 14, LG.x - 16, LG.y - 18, "#dc2626");
+        } else if (state.stage === 2) {
+          const midX = (NUC.x + hLeave.x) / 2;
+          const midY = (NUC.y + hLeave.y) / 2;
+          drawCurlyArrow(midX, midY, midX + 22, midY - 16, NUC.x + 20, NUC.y + 6, "#dc2626");
+        } else if (state.stage === 4 && isNitrogen && t < 0.85) {
+          const lpX = baseN.x - 28;
+          const lpY = baseN.y - 10;
+          drawLonePair(lpX, lpY, -Math.PI / 4);
+          drawCurlyArrow(lpX, lpY, (lpX + movingH.x) / 2, lpY - 32, movingH.x + 16, movingH.y + 6, "#d97706");
+        }
+
+        // Clickable mystery cards for product names & formulas in Stage 4 & Stage 5
+        const cardY = Math.min(virtualH - 36, cy + 195);
+        if (state.stage === 3) {
+          drawProductCard(cx - 125, cardY, 235, 54, "main", info.mainName, info.mainFormula, "Organic Product");
+          drawProductCard(cx + 145, cardY, 235, 54, "by", info.byName, info.byFormula, "By-Product");
+        } else if (state.stage === 4 && isNitrogen) {
+          drawProductCard(cx - 140, cardY, 230, 54, "main", info.mainName, info.mainFormula, "Organic Product");
+          drawProductCard(cx + 150, cardY, 265, 54, "salt", info.saltName, info.saltFormula, "Ammonium Salt");
+        }
+
+        ctx.restore();
+      }
+
+      function updateUI() {
+        const meta = STAGES[state.stage];
+        const info = REACTION_DATA[state.agent][state.nuc];
+
+        const badge = document.getElementById("stageBadge");
+        badge.textContent = meta.badge;
+        if (state.stage === 4) {
+          badge.className = "inline-block bg-amber-600 text-white text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full";
+        } else {
+          badge.className = "inline-block bg-blue-600 text-white text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full";
+        }
+
+        document.getElementById("stageTitle").textContent = meta.title;
+        document.getElementById("stageDesc").textContent = meta.desc;
+
+        const prevBtn = document.getElementById("prevBtn");
+        const nextBtn = document.getElementById("nextBtn");
+        const furtherBtn = document.getElementById("furtherBtn");
+        const playAllBtn = document.getElementById("playAllBtn");
+
+        prevBtn.disabled = state.stage === 0;
+        playAllBtn.textContent = state.autoPlay ? "⏸ Pause Auto-Play" : "▶ Play Full Reaction";
+
+        if (state.stage < 3) {
+          nextBtn.style.display = "inline-block";
+          nextBtn.disabled = false;
+          furtherBtn.style.display = "none";
+        } else if (state.stage === 3) {
+          nextBtn.style.display = "none";
+          furtherBtn.style.display = info.hasFurther ? "inline-block" : "none";
+        } else {
+          nextBtn.style.display = "none";
+          furtherBtn.style.display = "none";
+        }
+      }
+
+      function resetReaction() {
+        state.stage = 0;
+        state.progress = 0;
+        state.autoPlay = false;
+        state.autoPauseTimer = 0;
+        state.revealed = { main: false, by: false, salt: false };
+        updateUI();
+      }
+
+      // Wire up Acylating Agent buttons
+      document.querySelectorAll(".agent-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".agent-btn").forEach(function (b) {
+            b.className = "agent-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-700 hover:bg-white/60 transition cursor-pointer";
+          });
+          btn.className = "agent-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm transition cursor-pointer";
+          state.agent = btn.getAttribute("data-agent");
+          resetReaction();
+        });
+      });
+
+      // Wire up Nucleophile buttons
+      document.querySelectorAll(".nuc-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".nuc-btn").forEach(function (b) {
+            b.className = "nuc-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-700 hover:bg-white/60 transition cursor-pointer";
+          });
+          btn.className = "nuc-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm transition cursor-pointer";
+          state.nuc = btn.getAttribute("data-nuc");
+          resetReaction();
+        });
+      });
+
+      document.getElementById("nextBtn").addEventListener("click", function () {
+        state.autoPlay = false;
+        if (state.stage < 3) {
+          state.stage += 1;
+          state.progress = 0;
+          updateUI();
+        }
+      });
+
+      document.getElementById("prevBtn").addEventListener("click", function () {
+        state.autoPlay = false;
+        if (state.stage > 0) {
+          state.stage -= 1;
+          state.progress = 1;
+          updateUI();
+        }
+      });
+
+      document.getElementById("furtherBtn").addEventListener("click", function () {
+        state.autoPlay = false;
+        state.stage = 4;
+        state.progress = 0;
+        updateUI();
+      });
+
+      document.getElementById("playAllBtn").addEventListener("click", function () {
+        if (state.autoPlay) {
+          state.autoPlay = false;
+          updateUI();
+          return;
+        }
+        if (state.stage >= 3) {
+          state.stage = 0;
+          state.revealed = { main: false, by: false, salt: false };
+        }
+        state.progress = 0;
+        state.autoPauseTimer = 0;
+        state.autoPlay = true;
+        updateUI();
+      });
+
+      document.getElementById("replayBtn").addEventListener("click", function () {
+        state.progress = 0;
+        state.autoPauseTimer = 0;
+      });
+
+      document.getElementById("toggleChargesBtn").addEventListener("click", function (e) {
+        state.showCharges = !state.showCharges;
+        e.currentTarget.textContent = "δ⁺ / δ⁻ & Lone Pairs: " + (state.showCharges ? "ON" : "OFF");
+        if (state.showCharges) {
+          e.currentTarget.className = "px-2.5 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-700 border-2 border-blue-300 shadow-sm hover:bg-blue-100 transition cursor-pointer";
+        } else {
+          e.currentTarget.className = "px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700 border-2 border-slate-300 shadow-sm hover:bg-slate-100 transition cursor-pointer";
+        }
+      });
+
+      function toVirtualCoords(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const rawX = clientX - rect.left;
+        const rawY = clientY - rect.top;
+        const virtualW = 1100;
+        const virtualH = 520;
+        const scale = Math.min(state.viewW / virtualW, state.viewH / virtualH);
+        const offsetX = (state.viewW - virtualW * scale) / 2;
+        const offsetY = (state.viewH - virtualH * scale) / 2;
+        return {
+          x: (rawX - offsetX) / scale,
+          y: (rawY - offsetY) / scale
+        };
+      }
+
+      canvas.addEventListener("click", function (e) {
+        const pt = toVirtualCoords(e.clientX, e.clientY);
+
+        for (let i = 0; i < state.hitboxes.length; i++) {
+          const box = state.hitboxes[i];
+          if (pt.x >= box.x && pt.x <= box.x + box.w && pt.y >= box.y && pt.y <= box.y + box.h) {
+            state.revealed[box.key] = !state.revealed[box.key];
+            break;
+          }
+        }
+      });
+
+      canvas.addEventListener("mousemove", function (e) {
+        const pt = toVirtualCoords(e.clientX, e.clientY);
+        let hoverBox = false;
+        for (let i = 0; i < state.hitboxes.length; i++) {
+          const box = state.hitboxes[i];
+          if (pt.x >= box.x && pt.x <= box.x + box.w && pt.y >= box.y && pt.y <= box.y + box.h) {
+            hoverBox = true;
+            break;
+          }
+        }
+        canvas.style.cursor = hoverBox ? "pointer" : "default";
+      });
+
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(function () {
+          resizeCanvas();
+        });
+        ro.observe(wrapper);
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+      updateUI();
+
+      // Main 60 FPS animation loop
+      let lastTimestamp = performance.now();
+      function animate(now) {
+        const dt = Math.min(0.05, (now - lastTimestamp) / 1000);
+        lastTimestamp = now;
+        state.elapsed += dt;
+
+        if (state.progress < 1) {
+          state.progress = Math.min(1, state.progress + dt * 1.15);
+        } else if (state.autoPlay) {
+          state.autoPauseTimer += dt;
+          if (state.autoPauseTimer >= 1.1) {
+            state.autoPauseTimer = 0;
+            if (state.stage < 3) {
+              state.stage += 1;
+              state.progress = 0;
+              updateUI();
+            } else {
+              state.autoPlay = false;
+              updateUI();
+            }
+          }
+        }
+
+        render();
+        requestAnimationFrame(animate);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
