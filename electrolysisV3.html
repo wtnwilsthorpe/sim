@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GCSE Electrolysis Interactive Classroom Simulation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b1120;
+      color: #f8fafc;
+      user-select: none;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .font-mono-chem {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .glow-cathode {
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.2);
+    }
+    .glow-anode {
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.2);
+    }
+    .glow-power-on {
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.45);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col">
+
+  <!-- COMPACT SINGLE-ROW TOP CONTROL BAR (~54px) -->
+  <header class="h-14 shrink-0 bg-slate-900 border-b border-slate-800 px-3 flex items-center justify-between gap-2 z-30 shadow-lg">
+    
+    <!-- Left: Title & Electrolyte Selector -->
+    <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-1.5">
+        <span class="w-3 h-3 rounded-full bg-sky-400"></span>
+        <span class="w-3 h-3 rounded-full bg-rose-400"></span>
+        <span class="font-black text-sm sm:text-base tracking-tight text-white hidden md:inline">ELECTROLYSIS</span>
+      </div>
+
+      <select id="electrolyteSelect" class="bg-slate-950 text-white font-bold text-sm sm:text-base rounded-lg px-2.5 py-1 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-400 cursor-pointer">
+        <optgroup label="Molten">
+          <option value="molten_nacl" selected>Molten NaCl</option>
+          <option value="molten_cucl2">Molten CuCl₂</option>
+          <option value="molten_pbbr2">Molten PbBr₂</option>
+          <option value="molten_mgo">Molten MgO</option>
+        </optgroup>
+        <optgroup label="Aqueous (in Water)">
+          <option value="aq_nacl">Aqueous NaCl</option>
+          <option value="aq_cucl2">Aqueous CuCl₂</option>
+          <option value="aq_na2so4">Aqueous Na₂SO₄</option>
+          <option value="aq_cuso4">Aqueous CuSO₄</option>
+        </optgroup>
+      </select>
+
+      <span id="stateBadge" class="px-2 py-0.5 rounded-md text-xs font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40 hidden sm:inline-block">
+        Molten
+      </span>
+    </div>
+
+    <!-- Center: View Mode Switcher -->
+    <div class="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800" role="group">
+      <button id="btnViewCell" class="view-btn px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold transition bg-slate-700 text-white shadow cursor-pointer">
+        Overview
+      </button>
+      <button id="btnViewCathode" class="view-btn px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold transition text-sky-300 hover:bg-slate-800 cursor-pointer">
+        Zoom Cathode (−)
+      </button>
+      <button id="btnViewAnode" class="view-btn px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold transition text-rose-300 hover:bg-slate-800 cursor-pointer">
+        Zoom Anode (+)
+      </button>
+      <button id="btnViewSplit" class="view-btn px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold transition text-emerald-300 hover:bg-slate-800 cursor-pointer">
+        Split Zoom
+      </button>
+    </div>
+
+    <!-- Right: Power, Quiz Toggle & Reset -->
+    <div class="flex items-center gap-1.5">
+      <button id="btnPower" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-extrabold text-xs sm:text-sm transition bg-emerald-600 hover:bg-emerald-500 text-white glow-power-on cursor-pointer">
+        <span id="powerIndicator" class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
+        <span id="powerLabel">POWER: ON</span>
+      </button>
+
+      <button id="btnToggleQuiz" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition cursor-pointer">
+        🙈 Hide Equations
+      </button>
+
+      <button id="btnReset" title="Reset" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-bold text-slate-300 transition cursor-pointer">
+        Reset
+      </button>
+    </div>
+  </header>
+
+  <!-- CENTER STAGE: FULL-HEIGHT CANVAS (~78% OF VIEWPORT) -->
+  <main id="canvasWrapper" class="relative flex-1 min-h-0 w-full bg-slate-950 overflow-hidden">
+    <canvas id="simCanvas"></canvas>
+
+    <!-- Minimal Floating Return Button when Zoomed -->
+    <button id="btnBackToFull" onclick="setViewMode('cell')" class="hidden absolute top-3 right-3 bg-slate-900/90 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl border border-slate-700 shadow-lg flex items-center gap-1.5 transition cursor-pointer z-20">
+      <span>←</span> Overview
+    </button>
+  </main>
+
+  <!-- COMPACT BOTTOM STRIP: CATHODE & ANODE COMPETITION + HALF-EQUATIONS (~105px) -->
+  <footer class="shrink-0 bg-slate-900 border-t border-slate-800 px-3 py-2 grid grid-cols-2 gap-2.5 z-30">
+    
+    <!-- CATHODE (-) COMPACT CARD -->
+    <div class="bg-slate-950/90 border border-sky-500/40 rounded-xl px-3 py-2 glow-cathode flex flex-col justify-between gap-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-2 py-0.5 rounded bg-sky-500 text-slate-950 font-black text-xs shrink-0">CATHODE (−)</span>
+          <div id="cathodeCompetition" class="flex items-center gap-1.5 text-xs truncate">
+            <!-- Dynamic competition chips -->
+          </div>
+        </div>
+        <button onclick="setViewMode('cathode')" class="text-xs font-bold px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 shrink-0 cursor-pointer">
+          Zoom 🔍
+        </button>
+      </div>
+
+      <div class="quiz-target flex items-center justify-between gap-2 pt-0.5 border-t border-slate-800/80">
+        <span id="cathodeProduct" class="text-xs sm:text-sm font-extrabold text-sky-300 truncate">→ Na (l)</span>
+        <span id="cathodeEquation" class="font-mono-chem text-sm sm:text-lg font-extrabold text-white bg-slate-900 px-2.5 py-0.5 rounded-lg border border-sky-500/30 shrink-0">
+          Na⁺ + e⁻ → Na
+        </span>
+      </div>
+    </div>
+
+    <!-- ANODE (+) COMPACT CARD -->
+    <div class="bg-slate-950/90 border border-rose-500/40 rounded-xl px-3 py-2 glow-anode flex flex-col justify-between gap-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-2 py-0.5 rounded bg-rose-500 text-white font-black text-xs shrink-0">ANODE (+)</span>
+          <div id="anodeCompetition" class="flex items-center gap-1.5 text-xs truncate">
+            <!-- Dynamic competition chips -->
+          </div>
+        </div>
+        <button onclick="setViewMode('anode')" class="text-xs font-bold px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 shrink-0 cursor-pointer">
+          Zoom 🔍
+        </button>
+      </div>
+
+      <div class="quiz-target flex items-center justify-between gap-2 pt-0.5 border-t border-slate-800/80">
+        <span id="anodeProduct" class="text-xs sm:text-sm font-extrabold text-rose-300 truncate">→ Cl₂ (g)</span>
+        <span id="anodeEquation" class="font-mono-chem text-sm sm:text-lg font-extrabold text-white bg-slate-900 px-2.5 py-0.5 rounded-lg border border-rose-500/30 shrink-0">
+          2Cl⁻ → Cl₂ + 2e⁻
+        </span>
+      </div>
+    </div>
+
+  </footer>
+
+  <script>
+    /**
+     * GCSE ELECTROLYSIS SIMULATION ENGINE
+     * Single-screen classroom display mode with atomic/ionic zoom-ins
+     */
+
+    const ELECTROLYTES = {
+      molten_nacl: {
+        name: "Molten NaCl",
+        isMolten: true,
+        liquidColor: "rgba(251, 146, 60, 0.25)",
+        cations: [{ symbol: "Na⁺", winner: true, color: "#38bdf8", radius: 17 }],
+        anions: [{ symbol: "Cl⁻", winner: true, color: "#4ade80", radius: 19 }],
+        cathode: {
+          productShort: "→ Na (l)",
+          productType: "metal",
+          depositColor: "#cbd5e1",
+          atomSymbol: "Na",
+          electronsNeeded: 1,
+          equation: "Na⁺ + e⁻ → Na"
+        },
+        anode: {
+          productShort: "→ Cl₂ (g)",
+          productType: "gas",
+          gasColor: "#a3e635",
+          moleculeSymbol: "Cl₂",
+          electronsLost: 2,
+          equation: "2Cl⁻ → Cl₂ + 2e⁻"
+        }
+      },
+
+      molten_cucl2: {
+        name: "Molten CuCl₂",
+        isMolten: true,
+        liquidColor: "rgba(20, 184, 166, 0.30)",
+        cations: [{ symbol: "Cu²⁺", winner: true, color: "#38bdf8", radius: 17 }],
+        anions: [{ symbol: "Cl⁻", winner: true, color: "#4ade80", radius: 19 }],
+        cathode: {
+          productShort: "→ Cu (s/l)",
+          productType: "metal",
+          depositColor: "#d97706",
+          atomSymbol: "Cu",
+          electronsNeeded: 2,
+          equation: "Cu²⁺ + 2e⁻ → Cu"
+        },
+        anode: {
+          productShort: "→ Cl₂ (g)",
+          productType: "gas",
+          gasColor: "#a3e635",
+          moleculeSymbol: "Cl₂",
+          electronsLost: 2,
+          equation: "2Cl⁻ → Cl₂ + 2e⁻"
+        }
+      },
+
+      molten_pbbr2: {
+        name: "Molten PbBr₂",
+        isMolten: true,
+        liquidColor: "rgba(245, 158, 11, 0.26)",
+        cations: [{ symbol: "Pb²⁺", winner: true, color: "#60a5fa", radius: 18 }],
+        anions: [{ symbol: "Br⁻", winner: true, color: "#fb923c", radius: 20 }],
+        cathode: {
+          productShort: "→ Pb (l)",
+          productType: "metal",
+          depositColor: "#94a3b8",
+          atomSymbol: "Pb",
+          electronsNeeded: 2,
+          equation: "Pb²⁺ + 2e⁻ → Pb"
+        },
+        anode: {
+          productShort: "→ Br₂ (g)",
+          productType: "gas",
+          gasColor: "#ea580c",
+          moleculeSymbol: "Br₂",
+          electronsLost: 2,
+          equation: "2Br⁻ → Br₂ + 2e⁻"
+        }
+      },
+
+      molten_mgo: {
+        name: "Molten MgO",
+        isMolten: true,
+        liquidColor: "rgba(244, 63, 94, 0.22)",
+        cations: [{ symbol: "Mg²⁺", winner: true, color: "#38bdf8", radius: 16 }],
+        anions: [{ symbol: "O²⁻", winner: true, color: "#f43f5e", radius: 18 }],
+        cathode: {
+          productShort: "→ Mg (l)",
+          productType: "metal",
+          depositColor: "#e2e8f0",
+          atomSymbol: "Mg",
+          electronsNeeded: 2,
+          equation: "Mg²⁺ + 2e⁻ → Mg"
+        },
+        anode: {
+          productShort: "→ O₂ (g)",
+          productType: "gas",
+          gasColor: "#e0f2fe",
+          moleculeSymbol: "O₂",
+          electronsLost: 4,
+          equation: "2O²⁻ → O₂ + 4e⁻"
+        }
+      },
+
+      aq_nacl: {
+        name: "Aqueous NaCl",
+        isMolten: false,
+        liquidColor: "rgba(56, 189, 248, 0.14)",
+        cations: [
+          { symbol: "H⁺", winner: true, color: "#38bdf8", radius: 13 },
+          { symbol: "Na⁺", winner: false, color: "#818cf8", radius: 17 }
+        ],
+        anions: [
+          { symbol: "Cl⁻", winner: true, color: "#4ade80", radius: 19 },
+          { symbol: "OH⁻", winner: false, color: "#f472b6", radius: 17 }
+        ],
+        cathode: {
+          productShort: "→ H₂ (g)",
+          productType: "gas",
+          gasColor: "#f8fafc",
+          moleculeSymbol: "H₂",
+          electronsNeeded: 2,
+          equation: "2H⁺ + 2e⁻ → H₂"
+        },
+        anode: {
+          productShort: "→ Cl₂ (g)",
+          productType: "gas",
+          gasColor: "#a3e635",
+          moleculeSymbol: "Cl₂",
+          electronsLost: 2,
+          equation: "2Cl⁻ → Cl₂ + 2e⁻"
+        }
+      },
+
+      aq_cucl2: {
+        name: "Aqueous CuCl₂",
+        isMolten: false,
+        liquidColor: "rgba(6, 182, 212, 0.30)",
+        cations: [
+          { symbol: "Cu²⁺", winner: true, color: "#38bdf8", radius: 17 },
+          { symbol: "H⁺", winner: false, color: "#93c5fd", radius: 13 }
+        ],
+        anions: [
+          { symbol: "Cl⁻", winner: true, color: "#4ade80", radius: 19 },
+          { symbol: "OH⁻", winner: false, color: "#f472b6", radius: 17 }
+        ],
+        cathode: {
+          productShort: "→ Cu (s)",
+          productType: "metal",
+          depositColor: "#d97706",
+          atomSymbol: "Cu",
+          electronsNeeded: 2,
+          equation: "Cu²⁺ + 2e⁻ → Cu"
+        },
+        anode: {
+          productShort: "→ Cl₂ (g)",
+          productType: "gas",
+          gasColor: "#a3e635",
+          moleculeSymbol: "Cl₂",
+          electronsLost: 2,
+          equation: "2Cl⁻ → Cl₂ + 2e⁻"
+        }
+      },
+
+      aq_na2so4: {
+        name: "Aqueous Na₂SO₄",
+        isMolten: false,
+        liquidColor: "rgba(56, 189, 248, 0.14)",
+        cations: [
+          { symbol: "H⁺", winner: true, color: "#38bdf8", radius: 13 },
+          { symbol: "Na⁺", winner: false, color: "#818cf8", radius: 17 }
+        ],
+        anions: [
+          { symbol: "OH⁻", winner: true, color: "#f43f5e", radius: 17 },
+          { symbol: "SO₄²⁻", winner: false, color: "#c084fc", radius: 22 }
+        ],
+        cathode: {
+          productShort: "→ H₂ (g)",
+          productType: "gas",
+          gasColor: "#f8fafc",
+          moleculeSymbol: "H₂",
+          electronsNeeded: 2,
+          equation: "2H⁺ + 2e⁻ → H₂"
+        },
+        anode: {
+          productShort: "→ O₂ (g) + H₂O (l)",
+          productType: "oh_water_o2",
+          gasColor: "#bae6fd",
+          moleculeSymbol: "O₂",
+          electronsLost: 4,
+          equation: "4OH⁻ → O₂ + 2H₂O + 4e⁻"
+        }
+      },
+
+      aq_cuso4: {
+        name: "Aqueous CuSO₄",
+        isMolten: false,
+        liquidColor: "rgba(14, 165, 233, 0.34)",
+        cations: [
+          { symbol: "Cu²⁺", winner: true, color: "#38bdf8", radius: 17 },
+          { symbol: "H⁺", winner: false, color: "#93c5fd", radius: 13 }
+        ],
+        anions: [
+          { symbol: "OH⁻", winner: true, color: "#f43f5e", radius: 17 },
+          { symbol: "SO₄²⁻", winner: false, color: "#c084fc", radius: 22 }
+        ],
+        cathode: {
+          productShort: "→ Cu (s)",
+          productType: "metal",
+          depositColor: "#d97706",
+          atomSymbol: "Cu",
+          electronsNeeded: 2,
+          equation: "Cu²⁺ + 2e⁻ → Cu"
+        },
+        anode: {
+          productShort: "→ O₂ (g) + H₂O (l)",
+          productType: "oh_water_o2",
+          gasColor: "#bae6fd",
+          moleculeSymbol: "O₂",
+          electronsLost: 4,
+          equation: "4OH⁻ → O₂ + 2H₂O + 4e⁻"
+        }
+      }
+    };
+
+    // Global State
+    let currentKey = "molten_nacl";
+    let viewMode = "cell"; // 'cell' | 'cathode' | 'anode' | 'split'
+    let powerOn = true;
+    let quizHidden = false;
+
+    // Simulation Entities
+    let bulkIons = [];
+    let bubbles = [];
+    let wireElectrons = [];
+    let zoomCathodeParticles = [];
+    let zoomAnodeParticles = [];
+    let zoomWaterProducts = []; // Newly formed H2O molecules from 4OH- -> O2 + 2H2O + 4e-
+    let zoomElectrons = [];
+    let metalThickness = 0.08;
+    let flamePhase = 0;
+
+    // Clickable electrode regions in Overview mode
+    let cathodeHotspot = { x: 0, y: 0, w: 0, h: 0 };
+    let anodeHotspot = { x: 0, y: 0, w: 0, h: 0 };
+
+    const canvas = document.getElementById("simCanvas");
+    const ctx = canvas.getContext("2d");
+    const canvasWrapper = document.getElementById("canvasWrapper");
+    const electrolyteSelect = document.getElementById("electrolyteSelect");
+
+    function initSimulation() {
+      const data = ELECTROLYTES[currentKey];
+      bulkIons = [];
+      bubbles = [];
+      wireElectrons = [];
+      zoomCathodeParticles = [];
+      zoomAnodeParticles = [];
+      zoomWaterProducts = [];
+      zoomElectrons = [];
+      metalThickness = 0.08;
+
+      const countPerType = data.isMolten ? 12 : 8;
+      data.cations.forEach(cat => {
+        for (let i = 0; i < countPerType; i++) {
+          bulkIons.push(createBulkIon(cat, "cation"));
+        }
+      });
+      data.anions.forEach(an => {
+        for (let i = 0; i < countPerType; i++) {
+          bulkIons.push(createBulkIon(an, "anion"));
+        }
+      });
+
+      for (let i = 0; i < 24; i++) {
+        wireElectrons.push({ progress: i / 24 });
+      }
+
+      spawnZoomParticles(data);
+    }
+
+    function createBulkIon(ionDef, kind) {
+      return {
+        symbol: ionDef.symbol,
+        kind: kind,
+        winner: ionDef.winner,
+        color: ionDef.color,
+        radius: ionDef.radius,
+        nx: 0.14 + Math.random() * 0.72,
+        ny: 0.20 + Math.random() * 0.70,
+        vx: (Math.random() - 0.5) * 0.004,
+        vy: (Math.random() - 0.5) * 0.004,
+        wobble: Math.random() * Math.PI * 2
+      };
+    }
+
+    function spawnZoomParticles(data) {
+      zoomCathodeParticles = [];
+      zoomAnodeParticles = [];
+      zoomWaterProducts = [];
+      zoomElectrons = [];
+
+      // Cathode incoming cations
+      data.cations.forEach(cat => {
+        const num = cat.winner ? 5 : 4;
+        for (let i = 0; i < num; i++) {
+          zoomCathodeParticles.push({
+            symbol: cat.symbol,
+            winner: cat.winner,
+            color: cat.color,
+            radius: cat.radius + 6,
+            nx: 0.42 + Math.random() * 0.52,
+            ny: 0.14 + Math.random() * 0.72,
+            state: "approaching",
+            timer: 0,
+            vy: (Math.random() - 0.5) * 0.003
+          });
+        }
+      });
+
+      // Anode incoming anions
+      data.anions.forEach(an => {
+        if (an.winner && data.anode.productType === "oh_water_o2") {
+          // Spawn synchronized quartets of 4 OH- ions to show 4OH- -> O2 + 2H2O + 4e-
+          const lanes = [0.28, 0.68];
+          lanes.forEach((laneY, laneIdx) => {
+            for (let k = 0; k < 4; k++) {
+              zoomAnodeParticles.push({
+                symbol: "OH⁻",
+                winner: true,
+                color: an.color,
+                radius: an.radius + 5,
+                nx: 0.08 + laneIdx * 0.24 + (k % 2) * 0.07,
+                ny: laneY + (k < 2 ? -0.06 : 0.06),
+                groupIndex: k, // 0,1,2,3 in quartet
+                laneY: laneY,
+                state: "approaching",
+                timer: 0,
+                vy: 0
+              });
+            }
+          });
+        } else {
+          const num = an.winner ? 6 : 4;
+          for (let i = 0; i < num; i++) {
+            zoomAnodeParticles.push({
+              symbol: an.symbol,
+              winner: an.winner,
+              color: an.color,
+              radius: an.radius + 6,
+              nx: 0.06 + Math.random() * 0.52,
+              ny: 0.14 + Math.random() * 0.72,
+              state: "approaching",
+              timer: 0,
+              vy: (Math.random() - 0.5) * 0.003
+            });
+          }
+        }
+      });
+    }
+
+    /**
+     * Compact Bottom Strip & Top Badge Updater
+     */
+    function updateUI() {
+      const data = ELECTROLYTES[currentKey];
+
+      const stateBadge = document.getElementById("stateBadge");
+      if (data.isMolten) {
+        stateBadge.textContent = "Molten";
+        stateBadge.className = "px-2 py-0.5 rounded-md text-xs font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40 hidden sm:inline-block";
+      } else {
+        stateBadge.textContent = "Aqueous";
+        stateBadge.className = "px-2 py-0.5 rounded-md text-xs font-extrabold uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 hidden sm:inline-block";
+      }
+
+      // Cathode compact competition pills
+      const cComp = document.getElementById("cathodeCompetition");
+      cComp.innerHTML = "";
+      data.cations.forEach(cat => {
+        const pill = document.createElement("span");
+        if (cat.winner) {
+          pill.className = "px-2 py-0.5 rounded font-mono-chem font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+          pill.textContent = `✓ ${cat.symbol}`;
+        } else {
+          pill.className = "px-2 py-0.5 rounded font-mono-chem font-semibold bg-slate-800 text-slate-400 border border-slate-700";
+          pill.textContent = `✗ ${cat.symbol}`;
+        }
+        cComp.appendChild(pill);
+      });
+
+      document.getElementById("cathodeProduct").textContent = data.cathode.productShort;
+      document.getElementById("cathodeEquation").textContent = data.cathode.equation;
+
+      // Anode compact competition pills
+      const aComp = document.getElementById("anodeCompetition");
+      aComp.innerHTML = "";
+      data.anions.forEach(an => {
+        const pill = document.createElement("span");
+        if (an.winner) {
+          pill.className = "px-2 py-0.5 rounded font-mono-chem font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+          pill.textContent = `✓ ${an.symbol}`;
+        } else {
+          pill.className = "px-2 py-0.5 rounded font-mono-chem font-semibold bg-slate-800 text-slate-400 border border-slate-700";
+          pill.textContent = `✗ ${an.symbol}`;
+        }
+        aComp.appendChild(pill);
+      });
+
+      document.getElementById("anodeProduct").textContent = data.anode.productShort;
+      document.getElementById("anodeEquation").textContent = data.anode.equation;
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      const map = {
+        cell: "btnViewCell",
+        cathode: "btnViewCathode",
+        anode: "btnViewAnode",
+        split: "btnViewSplit"
+      };
+      Object.entries(map).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (key === mode) {
+          el.classList.add("bg-slate-700", "text-white", "shadow");
+        } else {
+          el.classList.remove("bg-slate-700", "text-white", "shadow");
+        }
+      });
+
+      const backBtn = document.getElementById("btnBackToFull");
+      if (mode === "cell") {
+        backBtn.classList.add("hidden");
+      } else {
+        backBtn.classList.remove("hidden");
+      }
+    }
+
+    function resizeCanvas() {
+      const rect = canvasWrapper.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function updatePhysics() {
+      const data = ELECTROLYTES[currentKey];
+      flamePhase += 0.14;
+
+      if (!powerOn) {
+        bulkIons.forEach(ion => {
+          ion.wobble += 0.05;
+          ion.nx += Math.cos(ion.wobble) * 0.0015 + ion.vx;
+          ion.ny += Math.sin(ion.wobble) * 0.0015 + ion.vy;
+          if (ion.nx < 0.08) { ion.nx = 0.08; ion.vx *= -1; }
+          if (ion.nx > 0.92) { ion.nx = 0.92; ion.vx *= -1; }
+          if (ion.ny < 0.14) { ion.ny = 0.14; ion.vy *= -1; }
+          if (ion.ny > 0.92) { ion.ny = 0.92; ion.vy *= -1; }
+        });
+        return;
+      }
+
+      // Wire electrons
+      wireElectrons.forEach(e => {
+        e.progress = (e.progress + 0.0045) % 1;
+      });
+
+      // Bulk ions in overview beaker
+      bulkIons.forEach(ion => {
+        ion.wobble += 0.06;
+        const targetX = ion.kind === "cation" ? 0.30 : 0.70;
+        const speed = ion.winner ? 0.0038 : 0.0014;
+
+        const dx = targetX - ion.nx;
+        ion.nx += Math.sign(dx) * Math.min(Math.abs(dx), speed) + Math.cos(ion.wobble) * 0.001;
+        ion.ny += Math.sin(ion.wobble) * 0.0015;
+        ion.ny = Math.max(0.14, Math.min(0.90, ion.ny));
+
+        if (Math.abs(dx) < 0.035 && ion.ny < 0.84) {
+          if (ion.winner) {
+            const prod = ion.kind === "cation" ? data.cathode : data.anode;
+            if ((prod.productType === "gas" || prod.productType === "oh_water_o2") && Math.random() < 0.35) {
+              bubbles.push({
+                nx: targetX + (Math.random() - 0.5) * 0.06,
+                ny: ion.ny,
+                r: 4 + Math.random() * 4,
+                color: prod.gasColor,
+                vy: 0.005 + Math.random() * 0.003
+              });
+            } else if (prod.productType === "metal") {
+              metalThickness = Math.min(1, metalThickness + 0.004);
+            }
+            ion.nx = 0.44 + Math.random() * 0.12;
+            ion.ny = 0.22 + Math.random() * 0.68;
+          } else {
+            ion.nx += (ion.kind === "cation" ? 0.04 : -0.04);
+          }
+        }
+      });
+
+      // Rising gas bubbles
+      for (let i = bubbles.length - 1; i >= 0; i--) {
+        const b = bubbles[i];
+        b.ny -= b.vy;
+        b.nx += Math.sin(b.ny * 25) * 0.0015;
+        if (b.ny < 0.05) bubbles.splice(i, 1);
+      }
+
+      updateZoomCathode(data);
+      updateZoomAnode(data);
+    }
+
+    function updateZoomCathode(data) {
+      const surfaceX = 0.28;
+      zoomCathodeParticles.forEach(p => {
+        if (p.state === "approaching") {
+          p.nx -= p.winner ? 0.0045 : 0.0025;
+          p.ny += p.vy;
+          if (p.ny < 0.12 || p.ny > 0.88) p.vy *= -1;
+
+          if (p.nx <= surfaceX + 0.04) {
+            if (p.winner) {
+              p.state = "reacting";
+              p.timer = 36;
+              zoomElectrons.push({
+                side: "cathode",
+                x: 0.15,
+                y: p.ny,
+                tx: surfaceX + 0.03,
+                ty: p.ny,
+                life: 34
+              });
+            } else {
+              p.state = "bouncing";
+              p.timer = 45;
+            }
+          }
+        } else if (p.state === "reacting") {
+          p.timer--;
+          if (p.timer <= 0) {
+            p.state = "product";
+            p.timer = 75;
+          }
+        } else if (p.state === "product") {
+          p.timer--;
+          if (data.cathode.productType === "gas") {
+            p.ny -= 0.0055;
+            p.nx += Math.sin(p.timer * 0.2) * 0.002;
+          }
+          if (p.timer <= 0 || p.ny < 0.06) {
+            p.state = "approaching";
+            p.nx = 0.86 + Math.random() * 0.1;
+            p.ny = 0.14 + Math.random() * 0.72;
+          }
+        } else if (p.state === "bouncing") {
+          p.nx += 0.003;
+          p.timer--;
+          if (p.timer <= 0) p.state = "approaching";
+        }
+      });
+    }
+
+    function updateZoomAnode(data) {
+      const surfaceX = 0.72;
+
+      zoomAnodeParticles.forEach(p => {
+        if (p.state === "approaching") {
+          p.nx += p.winner ? 0.0042 : 0.0025;
+          p.ny += p.vy;
+          if (p.ny < 0.12 || p.ny > 0.88) p.vy *= -1;
+
+          const triggerX = p.groupIndex !== undefined
+            ? surfaceX - 0.045 - (p.groupIndex % 2) * 0.055
+            : surfaceX - 0.04;
+
+          if (p.nx >= triggerX) {
+            if (p.winner) {
+              p.state = "reacting";
+              p.timer = 40;
+              zoomElectrons.push({
+                side: "anode",
+                x: triggerX,
+                y: p.ny,
+                tx: 0.86,
+                ty: p.ny,
+                life: 36
+              });
+            } else {
+              p.state = "bouncing";
+              p.timer = 45;
+            }
+          }
+        } else if (p.state === "reacting") {
+          p.timer--;
+          if (p.timer <= 0) {
+            if (data.anode.productType === "oh_water_o2") {
+              // 4 OH- ions rearrange into 1 O2 bubble (groupIndex 0) + 2 H2O molecules (groupIndex 1 & 2); index 3 merges
+              if (p.groupIndex === 0) {
+                p.state = "product_o2";
+                p.ny = p.laneY;
+                p.nx = surfaceX - 0.05;
+                p.timer = 85;
+              } else if (p.groupIndex === 1 || p.groupIndex === 2) {
+                p.state = "hidden_reset";
+                p.timer = 85;
+                zoomWaterProducts.push({
+                  x: surfaceX - 0.07,
+                  y: p.laneY + (p.groupIndex === 1 ? -0.06 : 0.06),
+                  vx: -0.0032 - Math.random() * 0.001,
+                  vy: (p.groupIndex === 1 ? -0.0014 : 0.0014),
+                  life: 90
+                });
+              } else {
+                p.state = "hidden_reset";
+                p.timer = 85;
+              }
+            } else {
+              p.state = "product";
+              p.timer = 75;
+            }
+          }
+        } else if (p.state === "product" || p.state === "product_o2") {
+          p.timer--;
+          p.ny -= 0.0055;
+          p.nx += Math.sin(p.timer * 0.2) * 0.002;
+          if (p.timer <= 0 || p.ny < 0.06) {
+            resetAnodeParticle(p);
+          }
+        } else if (p.state === "hidden_reset") {
+          p.timer--;
+          if (p.timer <= 0) {
+            resetAnodeParticle(p);
+          }
+        } else if (p.state === "bouncing") {
+          p.nx -= 0.003;
+          p.timer--;
+          if (p.timer <= 0) p.state = "approaching";
+        }
+      });
+
+      // Update diffusing H2O molecules formed at anode
+      for (let i = zoomWaterProducts.length - 1; i >= 0; i--) {
+        const wObj = zoomWaterProducts[i];
+        wObj.x += wObj.vx;
+        wObj.y += wObj.vy;
+        wObj.life--;
+        if (wObj.life <= 0 || wObj.x < 0.05) {
+          zoomWaterProducts.splice(i, 1);
+        }
+      }
+
+      // Update flying electrons
+      for (let i = zoomElectrons.length - 1; i >= 0; i--) {
+        const ze = zoomElectrons[i];
+        ze.x += (ze.tx - ze.x) * 0.13;
+        ze.life--;
+        if (ze.life <= 0) zoomElectrons.splice(i, 1);
+      }
+    }
+
+    function resetAnodeParticle(p) {
+      p.state = "approaching";
+      if (p.groupIndex !== undefined) {
+        p.nx = 0.06 + (p.groupIndex % 2) * 0.07;
+        p.ny = p.laneY + (p.groupIndex < 2 ? -0.06 : 0.06);
+      } else {
+        p.nx = 0.06 + Math.random() * 0.1;
+        p.ny = 0.14 + Math.random() * 0.72;
+      }
+    }
+
+    function render() {
+      const w = canvasWrapper.clientWidth;
+      const h = canvasWrapper.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      drawLabGrid(w, h);
+
+      if (viewMode === "cell") {
+        drawFullCell(0, 0, w, h);
+      } else if (viewMode === "cathode") {
+        drawElectrodeZoom("cathode", 0, 0, w, h);
+      } else if (viewMode === "anode") {
+        drawElectrodeZoom("anode", 0, 0, w, h);
+      } else if (viewMode === "split") {
+        const halfW = w / 2;
+        drawElectrodeZoom("cathode", 0, 0, halfW - 2, h);
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(halfW - 2, 0, 4, h);
+        drawElectrodeZoom("anode", halfW + 2, 0, halfW - 2, h);
+      }
+
+      updatePhysics();
+      requestAnimationFrame(render);
+    }
+
+    function drawLabGrid(w, h) {
+      ctx.strokeStyle = "rgba(51, 65, 85, 0.20)";
+      ctx.lineWidth = 1;
+      const step = 36;
+      for (let x = 0; x < w; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = 0; y < h; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+    }
+
+    function drawFullCell(ox, oy, w, h) {
+      const data = ELECTROLYTES[currentKey];
+      const cx = ox + w / 2;
+
+      // 1. Compact DC Power Supply at Top
+      const psuW = Math.min(230, w * 0.44);
+      const psuH = 54;
+      const psuX = cx - psuW / 2;
+      const psuY = 14;
+
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = powerOn ? "#10b981" : "#475569";
+      ctx.lineWidth = 3;
+      roundRect(ctx, psuX, psuY, psuW, psuH, 12, true, true);
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "800 13px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("DC POWER SUPPLY", cx, psuY + 22);
+
+      ctx.fillStyle = powerOn ? "#34d399" : "#94a3b8";
+      ctx.font = "700 11px JetBrains Mono, monospace";
+      ctx.fillText(powerOn ? "6.0 V" : "0.0 V", cx, psuY + 39);
+
+      const negTermX = psuX + 26;
+      const posTermX = psuX + psuW - 26;
+      const termY = psuY + psuH;
+
+      ctx.fillStyle = "#0ea5e9";
+      roundRect(ctx, negTermX - 13, termY - 7, 26, 14, 4, true, false);
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "900 14px Inter, sans-serif";
+      ctx.fillText("−", negTermX, termY + 5);
+
+      ctx.fillStyle = "#f43f5e";
+      roundRect(ctx, posTermX - 13, termY - 7, 26, 14, 4, true, false);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText("+", posTermX, termY + 5);
+
+      // 2. Large Central Beaker / Crucible
+      const beakerW = Math.min(540, w * 0.72);
+      const bottomMargin = data.isMolten ? 54 : 24;
+      const beakerY = psuY + psuH + 46;
+      const beakerH = h - beakerY - bottomMargin;
+      const beakerX = cx - beakerW / 2;
+      const liquidTop = beakerY + beakerH * 0.12;
+      const liquidH = beakerH * 0.88;
+
+      // 3. Wires to Electrodes
+      const cathX = cx - beakerW * 0.25;
+      const anodX = cx + beakerW * 0.25;
+      const elecTopY = beakerY - 12;
+      const elecBottomY = beakerY + beakerH * 0.82;
+      const elecW = Math.max(26, beakerW * 0.06);
+
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(negTermX, termY + 7);
+      ctx.lineTo(negTermX, psuY + psuH + 20);
+      ctx.lineTo(cathX, psuY + psuH + 20);
+      ctx.lineTo(cathX, elecTopY);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#fb7185";
+      ctx.beginPath();
+      ctx.moveTo(posTermX, termY + 7);
+      ctx.lineTo(posTermX, psuY + psuH + 20);
+      ctx.lineTo(anodX, psuY + psuH + 20);
+      ctx.lineTo(anodX, elecTopY);
+      ctx.stroke();
+
+      if (powerOn) {
+        drawWireElectrons(negTermX, posTermX, termY + 7, psuY + psuH + 20, cathX, anodX, elecTopY);
+      }
+
+      // 4. Liquid Fill
+      ctx.fillStyle = data.liquidColor;
+      ctx.beginPath();
+      ctx.roundRect(beakerX + 4, liquidTop, beakerW - 8, liquidH - 4, [0, 0, 20, 20]);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255,255,255,0.28)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(beakerX + 4, liquidTop);
+      ctx.lineTo(beakerX + beakerW - 4, liquidTop);
+      ctx.stroke();
+
+      // 5. Inert Graphite Electrodes
+      ctx.fillStyle = "#334155";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2.5;
+      roundRect(ctx, cathX - elecW / 2, elecTopY, elecW, elecBottomY - elecTopY, 6, true, true);
+
+      if (data.cathode.productType === "metal") {
+        const coatW = 4 + metalThickness * 8;
+        ctx.fillStyle = data.cathode.depositColor;
+        roundRect(ctx, cathX - elecW / 2 - coatW / 2, liquidTop + 10, elecW + coatW, elecBottomY - liquidTop - 8, 6, true, false);
+      }
+
+      ctx.fillStyle = "#334155";
+      ctx.strokeStyle = "#f43f5e";
+      ctx.lineWidth = 2.5;
+      roundRect(ctx, anodX - elecW / 2, elecTopY, elecW, elecBottomY - elecTopY, 6, true, true);
+
+      cathodeHotspot = { x: cathX - elecW - 20, y: elecTopY - 10, w: elecW * 2 + 40, h: elecBottomY - elecTopY + 20 };
+      anodeHotspot = { x: anodX - elecW - 20, y: elecTopY - 10, w: elecW * 2 + 40, h: elecBottomY - elecTopY + 20 };
+
+      // 6. Bulk Ions & Bubbles
+      bulkIons.forEach(ion => {
+        const ix = beakerX + 20 + ion.nx * (beakerW - 40);
+        const iy = liquidTop + 14 + ion.ny * (liquidH - 28);
+        drawIonCircle(ix, iy, ion.radius, ion.symbol, ion.color, ion.winner);
+      });
+
+      bubbles.forEach(b => {
+        const bx = beakerX + 20 + b.nx * (beakerW - 40);
+        const by = liquidTop + b.ny * (liquidH - 12);
+        ctx.fillStyle = b.color;
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      });
+
+      // 7. Beaker / Crucible Glass Outline
+      ctx.strokeStyle = data.isMolten ? "#f59e0b" : "#94a3b8";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(beakerX, beakerY);
+      ctx.lineTo(beakerX, beakerY + beakerH - 20);
+      ctx.quadraticCurveTo(beakerX, beakerY + beakerH, beakerX + 20, beakerY + beakerH);
+      ctx.lineTo(beakerX + beakerW - 20, beakerY + beakerH);
+      ctx.quadraticCurveTo(beakerX + beakerW, beakerY + beakerH, beakerX + beakerW, beakerY + beakerH - 20);
+      ctx.lineTo(beakerX + beakerW, beakerY);
+      ctx.stroke();
+
+      // 8. Bunsen Flame (Molten only)
+      if (data.isMolten) {
+        drawBunsenFlame(cx, beakerY + beakerH + 4);
+      }
+
+      // 9. Clean Electrode Zoom Badges
+      drawMagnifierBadge(cathX - elecW / 2 - 52, liquidTop + liquidH * 0.45, "Cathode (−)", "#38bdf8");
+      drawMagnifierBadge(anodX + elecW / 2 + 52, liquidTop + liquidH * 0.45, "Anode (+)", "#fb7185");
+    }
+
+    function drawWireElectrons(negX, posX, topY, midY, cathX, anodX, elecY) {
+      ctx.fillStyle = "#fde047";
+      wireElectrons.forEach(e => {
+        let x, y;
+        const p = e.progress;
+        if (p < 0.5) {
+          const t = p * 2;
+          if (t < 0.35) {
+            x = anodX;
+            y = elecY - (t / 0.35) * (elecY - midY);
+          } else if (t < 0.75) {
+            x = anodX + ((t - 0.35) / 0.4) * (posX - anodX);
+            y = midY;
+          } else {
+            x = posX;
+            y = midY - ((t - 0.75) / 0.25) * (midY - topY);
+          }
+        } else {
+          const t = (p - 0.5) * 2;
+          if (t < 0.25) {
+            x = negX;
+            y = topY + (t / 0.25) * (midY - topY);
+          } else if (t < 0.65) {
+            x = negX + ((t - 0.25) / 0.4) * (cathX - negX);
+            y = midY;
+          } else {
+            x = cathX;
+            y = midY + ((t - 0.65) / 0.35) * (elecY - midY);
+          }
+        }
+        ctx.beginPath();
+        ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function drawBunsenFlame(cx, topY) {
+      const flicker = Math.sin(flamePhase) * 4;
+      const grad = ctx.createRadialGradient(cx, topY + 24, 4, cx, topY + 20, 32);
+      grad.addColorStop(0, "#38bdf8");
+      grad.addColorStop(0.55, "#f59e0b");
+      grad.addColorStop(1, "rgba(239, 68, 68, 0)");
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(cx - 28, topY + 34);
+      ctx.quadraticCurveTo(cx - 18, topY + 4 + flicker, cx, topY - 4 + flicker);
+      ctx.quadraticCurveTo(cx + 18, topY + 4 - flicker, cx + 28, topY + 34);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "800 11px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("🔥 HEAT", cx, topY + 44);
+    }
+
+    function drawMagnifierBadge(x, y, label, color) {
+      ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      roundRect(ctx, x - 44, y - 20, 88, 40, 10, true, true);
+
+      ctx.fillStyle = color;
+      ctx.font = "800 11px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(label, x, y - 3);
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "700 10px Inter, sans-serif";
+      ctx.fillText("🔍 Zoom", x, y + 12);
+    }
+
+    /**
+     * RENDER ATOMIC/IONIC ZOOM VIEW AT CATHODE OR ANODE
+     */
+    function drawElectrodeZoom(side, ox, oy, w, h) {
+      const data = ELECTROLYTES[currentKey];
+      const isCathode = side === "cathode";
+      const sideInfo = isCathode ? data.cathode : data.anode;
+
+      ctx.fillStyle = data.liquidColor;
+      ctx.fillRect(ox, oy, w, h);
+
+      // Minimal Top Header inside Zoom
+      ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+      ctx.fillRect(ox, oy, w, 40);
+      ctx.fillStyle = isCathode ? "#38bdf8" : "#fb7185";
+      ctx.font = "900 14px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(
+        isCathode ? "CATHODE (−)  •  REDUCTION (+e⁻)" : "ANODE (+)  •  OXIDATION (−e⁻)",
+        ox + w / 2,
+        oy + 25
+      );
+
+      // Graphite Electrode Slab
+      const elecW = w * 0.26;
+      const elecX = isCathode ? ox : ox + w - elecW;
+      const elecY = oy + 40;
+      const elecH = h - 40;
+
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(elecX, elecY, elecW, elecH);
+
+      // Carbon Atom Lattice
+      ctx.fillStyle = "#475569";
+      const spacing = 26;
+      for (let gx = elecX + 16; gx < elecX + elecW - 10; gx += spacing) {
+        for (let gy = elecY + 20; gy < elecY + elecH - 10; gy += spacing) {
+          ctx.beginPath();
+          ctx.arc(gx, gy, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      const edgeX = isCathode ? elecX + elecW : elecX;
+      ctx.strokeStyle = isCathode ? "#38bdf8" : "#f43f5e";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(edgeX, elecY);
+      ctx.lineTo(edgeX, elecY + elecH);
+      ctx.stroke();
+
+      // Metal Coating Layer on Cathode
+      if (isCathode && sideInfo.productType === "metal") {
+        ctx.fillStyle = sideInfo.depositColor;
+        ctx.fillRect(edgeX, elecY + 18, 14, elecH - 36);
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "900 10px Inter, sans-serif";
+        ctx.save();
+        ctx.translate(edgeX + 7, elecY + elecH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText(sideInfo.atomSymbol, 0, 3);
+        ctx.restore();
+      }
+
+      // Electron flow arrows inside graphite
+      if (powerOn) {
+        ctx.fillStyle = "#fde047";
+        ctx.font = "800 12px JetBrains Mono, monospace";
+        ctx.textAlign = "center";
+        const arrowOffset = (Date.now() * 0.04) % 40;
+        for (let ay = elecY + 30; ay < elecY + elecH - 30; ay += 55) {
+          const drawY = isCathode ? ay + arrowOffset - 20 : ay - arrowOffset + 20;
+          ctx.fillText(isCathode ? "e⁻ ↓" : "e⁻ ↑", elecX + elecW / 2, drawY);
+        }
+      }
+
+      // Render Particles
+      const particles = isCathode ? zoomCathodeParticles : zoomAnodeParticles;
+      particles.forEach(p => {
+        if (p.state === "hidden_reset") return;
+
+        const px = ox + p.nx * w;
+        const py = oy + 40 + p.ny * (h - 46);
+
+        if (p.state === "product" || p.state === "product_o2") {
+          if (sideInfo.productType === "gas" || p.state === "product_o2") {
+            ctx.fillStyle = sideInfo.gasColor;
+            ctx.beginPath();
+            ctx.arc(px - 9, py, 13, 0, Math.PI * 2);
+            ctx.arc(px + 9, py, 13, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#0f172a";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "900 12px JetBrains Mono, monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(sideInfo.moleculeSymbol, px, py + 4);
+          } else {
+            ctx.fillStyle = sideInfo.depositColor;
+            ctx.beginPath();
+            ctx.arc(edgeX + 16, py, 14, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "900 12px JetBrains Mono, monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(sideInfo.atomSymbol, edgeX + 16, py + 4);
+          }
+        } else {
+          drawIonCircle(px, py, p.radius, p.symbol, p.color, p.winner);
+
+          if (p.state === "reacting") {
+            ctx.fillStyle = "#fde047";
+            ctx.font = "800 11px JetBrains Mono, monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(isCathode ? `+${sideInfo.electronsNeeded}e⁻` : `−e⁻`, px, py - p.radius - 6);
+          }
+        }
+      });
+
+      // Render newly formed H2O molecules diffusing out from Anode (4OH- -> O2 + 2H2O + 4e-)
+      if (!isCathode && sideInfo.productType === "oh_water_o2") {
+        zoomWaterProducts.forEach(wObj => {
+          const wx = ox + wObj.x * w;
+          const wy = oy + 40 + wObj.y * (h - 46);
+          drawWaterMolecule(wx, wy);
+        });
+      }
+
+      // Render flying electrons
+      zoomElectrons.forEach(ze => {
+        if (ze.side !== side) return;
+        const ex = ox + ze.x * w;
+        const ey = oy + 40 + ze.y * (h - 46);
+        ctx.fillStyle = "#fde047";
+        ctx.beginPath();
+        ctx.arc(ex, ey, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "900 9px JetBrains Mono, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("e⁻", ex, ey + 3);
+      });
+    }
+
+    /**
+     * Draw Bent Triatomic H2O Molecule (Red Oxygen + 2 White Hydrogens + Label)
+     */
+    function drawWaterMolecule(x, y) {
+      ctx.save();
+      // Hydrogen atoms (bent 104.5° geometry)
+      ctx.fillStyle = "#f8fafc";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.5;
+
+      ctx.beginPath();
+      ctx.arc(x - 10, y + 8, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(x + 10, y + 8, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Central Oxygen atom
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.arc(x, y - 2, 10.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Crisp H2O label
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 10px JetBrains Mono, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("H₂O", x, y - 16);
+      ctx.restore();
+    }
+
+    function drawIonCircle(x, y, r, symbol, color, isWinner) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.globalAlpha = isWinner ? 0.96 : 0.72;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.lineWidth = isWinner ? 2.5 : 1.5;
+      ctx.strokeStyle = isWinner ? "#ffffff" : "rgba(255,255,255,0.45)";
+      ctx.stroke();
+
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#0f172a";
+      ctx.font = `900 ${Math.max(10, Math.round(r * 0.72))}px JetBrains Mono, monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(symbol, x, y + 1);
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, width, height, radius, fill, stroke) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, width, height, radius);
+      if (fill) ctx.fill();
+      if (stroke) ctx.stroke();
+    }
+
+    /**
+     * EVENT LISTENERS
+     */
+    electrolyteSelect.addEventListener("change", (e) => {
+      currentKey = e.target.value;
+      updateUI();
+      initSimulation();
+    });
+
+    document.getElementById("btnViewCell").addEventListener("click", () => setViewMode("cell"));
+    document.getElementById("btnViewCathode").addEventListener("click", () => setViewMode("cathode"));
+    document.getElementById("btnViewAnode").addEventListener("click", () => setViewMode("anode"));
+    document.getElementById("btnViewSplit").addEventListener("click", () => setViewMode("split"));
+
+    document.getElementById("btnPower").addEventListener("click", () => {
+      powerOn = !powerOn;
+      const btn = document.getElementById("btnPower");
+      const label = document.getElementById("powerLabel");
+      const ind = document.getElementById("powerIndicator");
+      if (powerOn) {
+        btn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-extrabold text-xs sm:text-sm transition bg-emerald-600 hover:bg-emerald-500 text-white glow-power-on cursor-pointer";
+        label.textContent = "POWER: ON";
+        ind.className = "w-2.5 h-2.5 rounded-full bg-white animate-pulse";
+      } else {
+        btn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-extrabold text-xs sm:text-sm transition bg-slate-700 hover:bg-slate-600 text-slate-300 cursor-pointer";
+        label.textContent = "POWER: OFF";
+        ind.className = "w-2.5 h-2.5 rounded-full bg-slate-400";
+      }
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      initSimulation();
+    });
+
+    document.getElementById("btnToggleQuiz").addEventListener("click", () => {
+      quizHidden = !quizHidden;
+      const btn = document.getElementById("btnToggleQuiz");
+      const targets = document.querySelectorAll(".quiz-target");
+      targets.forEach(t => {
+        if (quizHidden) {
+          t.classList.add("blur-md", "select-none", "opacity-30");
+        } else {
+          t.classList.remove("blur-md", "select-none", "opacity-30");
+        }
+      });
+      btn.textContent = quizHidden ? "👁️ Show Equations" : "🙈 Hide Equations";
+    });
+
+    canvas.addEventListener("click", (e) => {
+      if (viewMode !== "cell") return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      if (
+        x >= cathodeHotspot.x - 50 &&
+        x <= cathodeHotspot.x + cathodeHotspot.w &&
+        y >= cathodeHotspot.y &&
+        y <= cathodeHotspot.y + cathodeHotspot.h
+      ) {
+        setViewMode("cathode");
+      } else if (
+        x >= anodeHotspot.x &&
+        x <= anodeHotspot.x + anodeHotspot.w + 50 &&
+        y >= anodeHotspot.y &&
+        y <= anodeHotspot.y + anodeHotspot.h
+      ) {
+        setViewMode("anode");
+      }
+    });
+
+    window.addEventListener("resize", resizeCanvas);
+
+    window.onload = function () {
+      resizeCanvas();
+      updateUI();
+      initSimulation();
+      render();
+    };
+  </script>
+</body>
+</html>
