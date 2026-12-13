@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GCSE Chemistry: First 20 Elements — Bohr Electronic Structure</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #ffffff;
+      color: #0f172a;
+      overflow: hidden;
+      user-select: none;
+    }
+    #app-shell {
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <!-- Top Header Bar -->
+    <header class="shrink-0 bg-slate-50 border-b-2 border-slate-200 px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 z-10">
+      <div>
+        <h1 class="text-lg sm:text-xl font-black tracking-tight text-slate-900 leading-tight">
+          GCSE Chemistry: First 20 Elements (Bohr Electronic Structure)
+        </h1>
+        <p class="text-xs font-semibold text-slate-600">
+          Hover or tap any element tile to zoom in • Electron shells fill in 2, 8, 8, 2 configuration
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Category Color Key -->
+        <div class="hidden lg:flex items-center gap-3 bg-white border border-slate-200 rounded-xl px-3 py-1.5 mr-2 text-xs font-bold text-slate-700">
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span>Alkali Metal</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-orange-400 inline-block"></span>Alkaline Earth</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-teal-500 inline-block"></span>Metalloid</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-blue-500 inline-block"></span>Non-metal</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>Halogen</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-purple-500 inline-block"></span>Noble Gas</span>
+        </div>
+
+        <button type="button" id="toggleAllIonsBtn"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-800 border border-slate-300 shadow-sm hover:bg-slate-50 transition cursor-pointer">
+          ⚡ Show All Ions: OFF
+        </button>
+        <button type="button" id="togglePairingBtn"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-700 border border-blue-300 shadow-sm hover:bg-blue-100 transition cursor-pointer">
+          Electron Pairing: ON
+        </button>
+        <button type="button" id="toggleAnimBtn"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-800 border border-slate-300 shadow-sm hover:bg-slate-50 transition cursor-pointer">
+          ⏸ Pause Orbit
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Full-Viewport Interactive Periodic Table Canvas -->
+    <main class="relative flex-1 min-h-0 w-full bg-white">
+      <canvas id="bohrCanvas"></canvas>
+    </main>
+
+    <!-- Compact Classroom Footer -->
+    <footer class="shrink-0 bg-slate-50 border-t-2 border-slate-200 px-5 py-2 flex items-center justify-between text-xs font-semibold text-slate-600">
+      <div id="statusBar" class="truncate">
+        Hover over any element to zoom in • Click a hovered element to animate ion formation • Toggle "Show All Ions" for full-table comparison.
+      </div>
+      <div class="shrink-0 hidden sm:block text-slate-500">
+        Click hovered element to toggle Atom ↔ Ion animation • Press <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[11px] font-bold">Esc</kbd> to reset
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("bohrCanvas");
+      const ctx = canvas.getContext("2d");
+      const statusBar = document.getElementById("statusBar");
+
+      // First 20 elements in exact Periodic Table layout (Period 1-4, Groups 1-8 / 0) with GCSE Ion data
+      const ELEMENTS = [
+        { z: 1,  sym: "H",  name: "Hydrogen",   mass: 1,  period: 1, col: 0, groupLabel: "—",       shells: [1],       ionShells: [],        ionCharge: "+",  ionLabel: "H⁺",   ionNote: "Loses 1 outer e⁻",     cat: "nonmetal" },
+        { z: 2,  sym: "He", name: "Helium",     mass: 4,  period: 1, col: 7, groupLabel: "Group 0", shells: [2],       ionShells: [2],       ionCharge: "",   ionLabel: "He",   ionNote: "Full outer shell (0)", cat: "noble" },
+
+        { z: 3,  sym: "Li", name: "Lithium",    mass: 7,  period: 2, col: 0, groupLabel: "Group 1", shells: [2, 1],    ionShells: [2],       ionCharge: "+",  ionLabel: "Li⁺",  ionNote: "Loses 1 outer e⁻",     cat: "alkali" },
+        { z: 4,  sym: "Be", name: "Beryllium",  mass: 9,  period: 2, col: 1, groupLabel: "Group 2", shells: [2, 2],    ionShells: [2],       ionCharge: "2+", ionLabel: "Be²⁺", ionNote: "Loses 2 outer e⁻",     cat: "alkaline" },
+        { z: 5,  sym: "B",  name: "Boron",      mass: 11, period: 2, col: 2, groupLabel: "Group 3", shells: [2, 3],    ionShells: [2],       ionCharge: "3+", ionLabel: "B³⁺",  ionNote: "Loses 3 outer e⁻",     cat: "metalloid" },
+        { z: 6,  sym: "C",  name: "Carbon",     mass: 12, period: 2, col: 3, groupLabel: "Group 4", shells: [2, 4],    ionShells: [2, 4],    ionCharge: "",   ionLabel: "C",    ionNote: "Shares e⁻ (covalent)", cat: "nonmetal" },
+        { z: 7,  sym: "N",  name: "Nitrogen",   mass: 14, period: 2, col: 4, groupLabel: "Group 5", shells: [2, 5],    ionShells: [2, 8],    ionCharge: "3−", ionLabel: "N³⁻",  ionNote: "Gains 3 outer e⁻",     cat: "nonmetal" },
+        { z: 8,  sym: "O",  name: "Oxygen",     mass: 16, period: 2, col: 5, groupLabel: "Group 6", shells: [2, 6],    ionShells: [2, 8],    ionCharge: "2−", ionLabel: "O²⁻",  ionNote: "Gains 2 outer e⁻",     cat: "nonmetal" },
+        { z: 9,  sym: "F",  name: "Fluorine",   mass: 19, period: 2, col: 6, groupLabel: "Group 7", shells: [2, 7],    ionShells: [2, 8],    ionCharge: "−",  ionLabel: "F⁻",   ionNote: "Gains 1 outer e⁻",     cat: "halogen" },
+        { z: 10, sym: "Ne", name: "Neon",       mass: 20, period: 2, col: 7, groupLabel: "Group 0", shells: [2, 8],    ionShells: [2, 8],    ionCharge: "",   ionLabel: "Ne",   ionNote: "Full outer shell (0)", cat: "noble" },
+
+        { z: 11, sym: "Na", name: "Sodium",     mass: 23, period: 3, col: 0, groupLabel: "Group 1", shells: [2, 8, 1], ionShells: [2, 8],    ionCharge: "+",  ionLabel: "Na⁺",  ionNote: "Loses 1 outer e⁻",     cat: "alkali" },
+        { z: 12, sym: "Mg", name: "Magnesium",  mass: 24, period: 3, col: 1, groupLabel: "Group 2", shells: [2, 8, 2], ionShells: [2, 8],    ionCharge: "2+", ionLabel: "Mg²⁺", ionNote: "Loses 2 outer e⁻",     cat: "alkaline" },
+        { z: 13, sym: "Al", name: "Aluminium",  mass: 27, period: 3, col: 2, groupLabel: "Group 3", shells: [2, 8, 3], ionShells: [2, 8],    ionCharge: "3+", ionLabel: "Al³⁺", ionNote: "Loses 3 outer e⁻",     cat: "postmetal" },
+        { z: 14, sym: "Si", name: "Silicon",    mass: 28, period: 3, col: 3, groupLabel: "Group 4", shells: [2, 8, 4], ionShells: [2, 8, 4], ionCharge: "",   ionLabel: "Si",   ionNote: "Shares e⁻ (covalent)", cat: "metalloid" },
+        { z: 15, sym: "P",  name: "Phosphorus", mass: 31, period: 3, col: 4, groupLabel: "Group 5", shells: [2, 8, 5], ionShells: [2, 8, 8], ionCharge: "3−", ionLabel: "P³⁻",  ionNote: "Gains 3 outer e⁻",     cat: "nonmetal" },
+        { z: 16, sym: "S",  name: "Sulfur",     mass: 32, period: 3, col: 5, groupLabel: "Group 6", shells: [2, 8, 6], ionShells: [2, 8, 8], ionCharge: "2−", ionLabel: "S²⁻",  ionNote: "Gains 2 outer e⁻",     cat: "nonmetal" },
+        { z: 17, sym: "Cl", name: "Chlorine",   mass: 35.5, period: 3, col: 6, groupLabel: "Group 7", shells: [2, 8, 7], ionShells: [2, 8, 8], ionCharge: "−",  ionLabel: "Cl⁻",  ionNote: "Gains 1 outer e⁻",     cat: "halogen" },
+        { z: 18, sym: "Ar", name: "Argon",      mass: 40, period: 3, col: 7, groupLabel: "Group 0", shells: [2, 8, 8], ionShells: [2, 8, 8], ionCharge: "",   ionLabel: "Ar",   ionNote: "Full outer shell (0)", cat: "noble" },
+
+        { z: 19, sym: "K",  name: "Potassium",  mass: 39, period: 4, col: 0, groupLabel: "Group 1", shells: [2, 8, 8, 1], ionShells: [2, 8, 8], ionCharge: "+",  ionLabel: "K⁺",  ionNote: "Loses 1 outer e⁻",     cat: "alkali" },
+        { z: 20, sym: "Ca", name: "Calcium",    mass: 40, period: 4, col: 1, groupLabel: "Group 2", shells: [2, 8, 8, 2], ionShells: [2, 8, 8], ionCharge: "2+", ionLabel: "Ca²⁺", ionNote: "Loses 2 outer e⁻",     cat: "alkaline" }
+      ];
+
+      const CATEGORY_STYLES = {
+        alkali:    { bg: "#fffbeb", border: "#f59e0b", badge: "#d97706", label: "Alkali Metal" },
+        alkaline:  { bg: "#fff7ed", border: "#fb923c", badge: "#ea580c", label: "Alkaline Earth Metal" },
+        postmetal: { bg: "#f1f5f9", border: "#64748b", badge: "#475569", label: "Metal" },
+        metalloid: { bg: "#f0fdfa", border: "#14b8a6", badge: "#0d9488", label: "Metalloid" },
+        nonmetal:  { bg: "#eff6ff", border: "#3b82f6", badge: "#2563eb", label: "Non-metal" },
+        halogen:   { bg: "#ecfdf5", border: "#10b981", badge: "#059669", label: "Halogen" },
+        noble:     { bg: "#faf5ff", border: "#a855f7", badge: "#9333ea", label: "Noble Gas" }
+      };
+
+      const GROUP_HEADERS = ["Group 1", "Group 2", "Group 3", "Group 4", "Group 5", "Group 6", "Group 7", "Group 0"];
+
+      const state = {
+        viewW: 1280,
+        viewH: 720,
+        time: 0,
+        paused: false,
+        pairedElectrons: true,
+        allIonsMode: false,    // Toggle to display all elements statically as ions (no ionize animation)
+        hoveredZ: null,
+        zoomAmounts: {},       // Smooth per-element hover zoom interpolation (0..1)
+        ionTarget: {},         // Per-element target ion state (0 = atom, 1 = ion)
+        ionProgress: {},       // Per-element animated ion transition progress (0..1)
+        tileRects: []
+      };
+
+      ELEMENTS.forEach(function (el) {
+        state.zoomAmounts[el.z] = 0;
+        state.ionTarget[el.z] = 0;
+        state.ionProgress[el.z] = 0;
+      });
+
+      function resizeCanvas() {
+        const parent = canvas.parentElement;
+        const rect = parent.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        state.viewW = Math.max(360, rect.width);
+        state.viewH = Math.max(260, rect.height);
+        canvas.width = state.viewW * dpr;
+        canvas.height = state.viewH * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function roundRectPath(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      /**
+       * Computes GCSE clockwise pairing angles (12, 3, 6, 9 o'clock singles first, then paired).
+       */
+      function getShellElectronAngles(count, maxCapacity, baseAngle, usePairing) {
+        const angles = [];
+        if (!usePairing) {
+          for (let i = 0; i < count; i++) {
+            angles.push({ angle: baseAngle + (i * Math.PI * 2) / count, offset: 0 });
+          }
+          return angles;
+        }
+
+        if (maxCapacity === 2) {
+          if (count === 1) {
+            angles.push({ angle: baseAngle - Math.PI / 2, offset: 0 });
+          } else if (count === 2) {
+            angles.push({ angle: baseAngle - Math.PI / 2, offset: -5.5 });
+            angles.push({ angle: baseAngle - Math.PI / 2, offset: 5.5 });
+          }
+          return angles;
+        }
+
+        // Standard 8-electron GCSE shell: 12, 3, 6, 9 o'clock positions
+        const cardinal = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
+        for (let i = 0; i < count; i++) {
+          const slot = i % 4;
+          const isSecondInPair = i >= 4;
+          const hasPartner = i + 4 < count || isSecondInPair;
+          const pairShift = hasPartner ? (isSecondInPair ? 5.5 : -5.5) : 0;
+          angles.push({
+            angle: baseAngle + cardinal[slot],
+            offset: pairShift
+          });
+        }
+        return angles;
+      }
+
+      /**
+       * Draws GCSE square ion brackets [ ] and top-right superscript charge around the Bohr shells.
+       */
+      function drawIonBrackets(cx, cy, r, chargeStr, zoom, alpha) {
+        if (!chargeStr || alpha <= 0.02) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = lerp(2.0, 3.2, zoom);
+        ctx.lineCap = "round";
+
+        const halfW = r + lerp(7, 14, zoom);
+        const halfH = r + lerp(5, 11, zoom);
+        const lip = lerp(6, 12, zoom);
+
+        // Left bracket [
+        ctx.beginPath();
+        ctx.moveTo(cx - halfW + lip, cy - halfH);
+        ctx.lineTo(cx - halfW, cy - halfH);
+        ctx.lineTo(cx - halfW, cy + halfH);
+        ctx.lineTo(cx - halfW + lip, cy + halfH);
+        ctx.stroke();
+
+        // Right bracket ]
+        ctx.beginPath();
+        ctx.moveTo(cx + halfW - lip, cy - halfH);
+        ctx.lineTo(cx + halfW, cy - halfH);
+        ctx.lineTo(cx + halfW, cy + halfH);
+        ctx.lineTo(cx + halfW - lip, cy + halfH);
+        ctx.stroke();
+
+        // Charge badge at top-right of bracket
+        const isCation = chargeStr.indexOf("+") !== -1;
+        ctx.fillStyle = isCation ? "#dc2626" : "#2563eb";
+        ctx.font = "900 " + Math.round(lerp(12, 20, zoom)) + "px Inter, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(chargeStr, cx + halfW + lerp(3, 6, zoom), cy - halfH + lerp(2, 4, zoom));
+
+        ctx.restore();
+      }
+
+      /**
+       * Draws a single element tile + animated GCSE Bohr atom/ion diagram.
+       * When zoom > 0, expands smoothly into an enriched classroom display card.
+       */
+      function drawElementCard(el, x, y, w, h, zoom, ionT) {
+        const style = CATEGORY_STYLES[el.cat];
+        const hasIon = el.ionCharge !== "";
+        const isIonized = hasIon && ionT > 0.5;
+
+        ctx.save();
+
+        // Elevated shadow when zoomed
+        if (zoom > 0.01) {
+          ctx.shadowColor = "rgba(15, 23, 42, " + (0.12 + zoom * 0.22) + ")";
+          ctx.shadowBlur = 8 + zoom * 28;
+          ctx.shadowOffsetY = 3 + zoom * 12;
+        }
+
+        // Card background & border
+        const radius = lerp(12, 22, zoom);
+        ctx.fillStyle = zoom > 0.2 ? "#ffffff" : style.bg;
+        roundRectPath(x, y, w, h, radius);
+        ctx.fill();
+
+        ctx.shadowColor = "transparent";
+        ctx.lineWidth = lerp(2, 4, zoom);
+        ctx.strokeStyle = isIonized ? (el.ionCharge.indexOf("+") !== -1 ? "#dc2626" : "#2563eb") : style.border;
+        ctx.stroke();
+
+        // Top subtle tint header band on zoomed card
+        if (zoom > 0.05) {
+          ctx.save();
+          roundRectPath(x, y, w, h, radius);
+          ctx.clip();
+          ctx.fillStyle = style.bg;
+          ctx.globalAlpha = zoom;
+          ctx.fillRect(x, y, w, h * 0.24);
+          ctx.restore();
+        }
+
+        // Atomic Number (top-left) & Mass Number (top-right when zoomed)
+        const pad = lerp(8, 18, zoom);
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "800 " + Math.round(lerp(12, 22, zoom)) + "px Inter, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(String(el.z), x + pad, y + pad * 0.85);
+
+        if (zoom > 0.15) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, (zoom - 0.15) / 0.5);
+          ctx.fillStyle = "#475569";
+          ctx.font = "700 " + Math.round(lerp(11, 17, zoom)) + "px Inter, sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillText("Ar: " + el.mass, x + w - pad, y + pad * 0.9);
+          ctx.restore();
+        }
+
+        // Category & Group badge when zoomed
+        if (zoom > 0.25) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, (zoom - 0.25) / 0.5);
+          ctx.fillStyle = style.badge;
+          ctx.font = "800 " + Math.round(lerp(10, 14, zoom)) + "px Inter, sans-serif";
+          ctx.textAlign = "center";
+          const headerTitle = isIonized ? (el.name.toUpperCase() + " ION (" + el.ionLabel + ")") : (el.name.toUpperCase() + " ATOM");
+          ctx.fillText(headerTitle, x + w / 2, y + pad * 0.9);
+
+          ctx.fillStyle = "#475569";
+          ctx.font = "700 " + Math.round(lerp(9, 13, zoom)) + "px Inter, sans-serif";
+          ctx.fillText(style.label + " • " + el.groupLabel + " • Period " + el.period, x + w / 2, y + pad * 0.9 + lerp(12, 22, zoom));
+          ctx.restore();
+        } else {
+          // Compact element name under atomic number on unzoomed tile
+          ctx.fillStyle = "#475569";
+          ctx.font = "700 " + Math.max(9, Math.round(w * 0.088)) + "px Inter, sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillText(isIonized ? (el.name + " ion") : el.name, x + w - pad * 0.85, y + pad * 0.9);
+        }
+
+        // --- ANIMATED BOHR SHELL DIAGRAM (WITH ATOM <-> ION TRANSITION) ---
+        const centerX = x + w / 2;
+        const centerY = y + h * lerp(0.54, 0.52, zoom);
+        const maxAtomR = Math.min(w, h) * lerp(0.33, 0.28, zoom);
+
+        const atomShellCount = el.shells.length;
+        const ionShellCount = el.ionShells.length;
+        const maxShellsToDraw = Math.max(atomShellCount, ionShellCount);
+
+        const nucR = Math.max(11, maxAtomR * lerp(0.28, 0.24, zoom));
+        const shellStep = (maxAtomR - nucR) / Math.max(1, maxShellsToDraw);
+
+        const losesShell = ionShellCount < atomShellCount;
+        const gainsElectrons = el.ionCharge.indexOf("−") !== -1;
+
+        // Effective outer shell radius for brackets
+        const visibleShellCount = losesShell ? lerp(atomShellCount, ionShellCount, ionT) : atomShellCount;
+        const bracketR = nucR + shellStep * Math.max(0.45, visibleShellCount);
+
+        // Draw Concentric Orbit Shells & Electrons
+        for (let s = 0; s < maxShellsToDraw; s++) {
+          const shellR = nucR + shellStep * (s + 1);
+          const isDroppedOuterShell = losesShell && s === atomShellCount - 1;
+
+          // Fade out the outer shell ring when a cation loses its valence shell
+          const shellAlpha = isDroppedOuterShell ? Math.max(0, 1 - ionT * 1.35) : 1;
+          if (shellAlpha > 0.02) {
+            ctx.save();
+            ctx.globalAlpha = shellAlpha;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, shellR, 0, Math.PI * 2);
+            ctx.lineWidth = lerp(1.3, 2.2, zoom);
+            ctx.strokeStyle = zoom > 0.3 ? "#94a3b8" : "#cbd5e1";
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          const atomCount = el.shells[s] || 0;
+          const ionCount = el.ionShells[s] || 0;
+          const maxCap = s === 0 ? 2 : 8;
+          const speed = (s % 2 === 0 ? 1 : -0.78) * (0.55 - s * 0.07);
+          const baseAngle = state.time * speed;
+
+          const eRadius = lerp(2.8, 5.4, zoom);
+          const pairScale = lerp(0.55, 1.0, zoom);
+
+          if (isDroppedOuterShell) {
+            // Animate valence electrons flying outward away from the atom as it becomes a cation
+            const ePositions = getShellElectronAngles(atomCount, maxCap, baseAngle, state.pairedElectrons);
+            const flyDist = ionT * lerp(26, 65, zoom);
+            const eAlpha = Math.max(0, 1 - ionT * 1.15);
+
+            if (eAlpha > 0.02) {
+              ctx.save();
+              ctx.globalAlpha = eAlpha;
+              for (let e = 0; e < ePositions.length; e++) {
+                const ep = ePositions[e];
+                const tangentX = -Math.sin(ep.angle) * ep.offset * pairScale;
+                const tangentY = Math.cos(ep.angle) * ep.offset * pairScale;
+                const ex = centerX + Math.cos(ep.angle) * (shellR + flyDist) + tangentX;
+                const ey = centerY + Math.sin(ep.angle) * (shellR + flyDist) + tangentY;
+
+                ctx.beginPath();
+                ctx.arc(ex, ey, eRadius, 0, Math.PI * 2);
+                ctx.fillStyle = "#dc2626";
+                ctx.fill();
+                ctx.lineWidth = lerp(0.8, 1.5, zoom);
+                ctx.strokeStyle = "#ffffff";
+                ctx.stroke();
+              }
+              ctx.restore();
+            }
+          } else {
+            // Normal shell or anion outer shell gaining electrons
+            const targetCount = Math.max(atomCount, ionCount);
+            const ePositions = getShellElectronAngles(targetCount, maxCap, baseAngle, state.pairedElectrons);
+
+            for (let e = 0; e < ePositions.length; e++) {
+              const ep = ePositions[e];
+              const isAddedElectron = gainsElectrons && e >= atomCount;
+
+              // Added electrons fly inward from outside into their paired slot on the outer shell
+              const flyInOffset = isAddedElectron ? (1 - ionT) * lerp(28, 70, zoom) : 0;
+              const eAlpha = isAddedElectron ? Math.min(1, ionT * 1.4) : 1;
+
+              if (eAlpha <= 0.02) continue;
+
+              const tangentX = -Math.sin(ep.angle) * ep.offset * pairScale;
+              const tangentY = Math.cos(ep.angle) * ep.offset * pairScale;
+              const ex = centerX + Math.cos(ep.angle) * (shellR + flyInOffset) + tangentX;
+              const ey = centerY + Math.sin(ep.angle) * (shellR + flyInOffset) + tangentY;
+
+              ctx.save();
+              ctx.globalAlpha = eAlpha;
+
+              if (zoom > 0.3 && s === Math.max(0, Math.round(visibleShellCount) - 1)) {
+                ctx.beginPath();
+                ctx.arc(ex, ey, eRadius + 3, 0, Math.PI * 2);
+                ctx.fillStyle = isAddedElectron ? "rgba(220, 38, 38, 0.22)" : "rgba(37, 99, 235, 0.18)";
+                ctx.fill();
+              }
+
+              ctx.beginPath();
+              ctx.arc(ex, ey, eRadius, 0, Math.PI * 2);
+              // Highlight gained electrons distinctly so students can count them easily
+              if (isAddedElectron) {
+                ctx.fillStyle = "#dc2626";
+              } else {
+                ctx.fillStyle = s === Math.max(0, Math.round(visibleShellCount) - 1) ? "#2563eb" : "#0f172a";
+              }
+              ctx.fill();
+              ctx.lineWidth = lerp(0.8, 1.5, zoom);
+              ctx.strokeStyle = "#ffffff";
+              ctx.stroke();
+
+              ctx.restore();
+            }
+          }
+        }
+
+        // Draw GCSE Ion Brackets [ ] around the ion once ionT progresses
+        if (hasIon && ionT > 0.05) {
+          drawIonBrackets(centerX, centerY, bracketR, el.ionCharge, zoom, Math.min(1, (ionT - 0.05) / 0.65));
+        }
+
+        // Draw Nucleus Circle with Element Symbol & Proton count when zoomed
+        const nucGrad = ctx.createRadialGradient(
+          centerX - nucR * 0.3,
+          centerY - nucR * 0.3,
+          nucR * 0.1,
+          centerX,
+          centerY,
+          nucR
+        );
+        nucGrad.addColorStop(0, "#ffffff");
+        nucGrad.addColorStop(1, style.bg);
+
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, nucR, 0, Math.PI * 2);
+        ctx.fillStyle = nucGrad;
+        ctx.fill();
+        ctx.lineWidth = lerp(1.8, 3, zoom);
+        ctx.strokeStyle = style.border;
+        ctx.stroke();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "900 " + Math.round(nucR * (el.sym.length > 1 ? 0.85 : 1.0)) + "px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(el.sym, centerX, centerY + (zoom > 0.4 ? -nucR * 0.16 : 0.5));
+
+        if (zoom > 0.45) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, (zoom - 0.45) / 0.45);
+          ctx.fillStyle = "#334155";
+          ctx.font = "800 " + Math.max(9, Math.round(nucR * 0.36)) + "px Inter, sans-serif";
+          ctx.fillText(el.z + "p⁺", centerX, centerY + nucR * 0.42);
+          ctx.restore();
+        }
+
+        // Bottom Electronic Configuration Pill (shows ion config when ionized)
+        const activeShells = isIonized ? el.ionShells : el.shells;
+        const configStr = activeShells.length > 0 ? activeShells.join(", ") : "0 (empty)";
+        const pillH = lerp(17, 30, zoom);
+        const pillW = Math.min(w - 16, lerp(w * 0.64, w * 0.72, zoom));
+        const pillX = centerX - pillW / 2;
+        const pillY = y + h - pillH - lerp(6, zoom > 0.35 ? 36 : 10, zoom);
+
+        ctx.fillStyle = isIonized ? "#fef2f2" : (zoom > 0.25 ? "#eff6ff" : "rgba(255,255,255,0.92)");
+        roundRectPath(pillX, pillY, pillW, pillH, pillH / 2);
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = isIonized ? "#fca5a5" : (zoom > 0.25 ? "#93c5fd" : style.border);
+        ctx.stroke();
+
+        ctx.fillStyle = isIonized ? "#b91c1c" : (zoom > 0.25 ? "#1d4ed8" : "#0f172a");
+        ctx.font = "800 " + Math.round(lerp(11, 16, zoom)) + "px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const pillLabel = zoom > 0.35
+          ? (isIonized ? "[" + configStr + "]" + el.ionCharge + " • " + el.ionNote : "Atom: " + configStr)
+          : (isIonized ? "[" + configStr + "]" + el.ionCharge : configStr);
+        ctx.fillText(pillLabel, centerX, pillY + pillH / 2 + 0.5);
+
+        // Interactive Click-to-Ionize Action Hint at the bottom of the zoomed card
+        if (zoom > 0.35) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, (zoom - 0.35) / 0.45);
+          ctx.font = "800 12px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+
+          if (!hasIon) {
+            ctx.fillStyle = "#64748b";
+            ctx.fillText("No simple GCSE ion (" + el.ionNote + ")", centerX, y + h - 16);
+          } else {
+            ctx.fillStyle = isIonized ? "#2563eb" : "#d97706";
+            const ctaText = isIonized
+              ? "↻ Click card to animate back to Neutral Atom (" + el.sym + ")"
+              : "⚡ Click card to animate Ion Formation (" + el.sym + " → " + el.ionLabel + ")";
+            ctx.fillText(ctaText, centerX, y + h - 16);
+          }
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function render() {
+        const w = state.viewW;
+        const h = state.viewH;
+        ctx.clearRect(0, 0, w, h);
+
+        // Subtle whiteboard dot grid
+        ctx.save();
+        ctx.fillStyle = "#e2e8f0";
+        for (let gx = 24; gx < w; gx += 36) {
+          for (let gy = 24; gy < h; gy += 36) {
+            ctx.fillRect(gx, gy, 1.5, 1.5);
+          }
+        }
+        ctx.restore();
+
+        // Compute responsive 8-column x 4-row Periodic Table grid
+        const marginX = Math.max(18, w * 0.025);
+        const topHeaderH = 30;
+        const leftPeriodW = 34;
+        const marginY = 14;
+        const gap = Math.max(8, Math.min(14, w * 0.01));
+
+        const gridX = marginX + leftPeriodW;
+        const gridY = marginY + topHeaderH;
+        const gridW = w - gridX - marginX;
+        const gridH = h - gridY - marginY;
+
+        const cellW = (gridW - gap * 7) / 8;
+        const cellH = (gridH - gap * 3) / 4;
+
+        // Draw Group Headers (Groups 1..7, 0)
+        ctx.save();
+        ctx.fillStyle = "#475569";
+        ctx.font = "800 " + Math.max(11, Math.min(14, Math.round(cellW * 0.11))) + "px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (let c = 0; c < 8; c++) {
+          const hx = gridX + c * (cellW + gap) + cellW / 2;
+          ctx.fillText(GROUP_HEADERS[c], hx, marginY + topHeaderH / 2);
+        }
+
+        // Draw Period Labels (1..4)
+        for (let p = 0; p < 4; p++) {
+          const py = gridY + p * (cellH + gap) + cellH / 2;
+          ctx.fillText("P" + (p + 1), marginX + leftPeriodW / 2 - 4, py);
+        }
+        ctx.restore();
+
+        // Update tile hitboxes & draw base (unzoomed) cards first, then zoomed cards on top
+        state.tileRects = [];
+        const activeZ = state.hoveredZ;
+        const drawQueue = [];
+
+        for (let i = 0; i < ELEMENTS.length; i++) {
+          const el = ELEMENTS[i];
+          const baseX = gridX + el.col * (cellW + gap);
+          const baseY = gridY + (el.period - 1) * (cellH + gap);
+
+          const zAmt = easeOutCubic(state.zoomAmounts[el.z] || 0);
+          const ionT = easeInOutCubic(state.ionProgress[el.z] || 0);
+
+          // Target zoomed card size (large, crisp classroom inspection card clamped inside canvas)
+          const targetW = Math.min(w * 0.44, Math.max(330, cellW * 2.45));
+          const targetH = Math.min(h * 0.76, Math.max(355, cellH * 2.45));
+
+          const baseCx = baseX + cellW / 2;
+          const baseCy = baseY + cellH / 2;
+
+          // Clamp zoomed center so the enlarged card never clips off-screen
+          const clampedCx = Math.max(targetW / 2 + 16, Math.min(w - targetW / 2 - 16, baseCx));
+          const clampedCy = Math.max(targetH / 2 + 16, Math.min(h - targetH / 2 - 16, baseCy));
+
+          const curW = lerp(cellW, targetW, zAmt);
+          const curH = lerp(cellH, targetH, zAmt);
+          const curCx = lerp(baseCx, clampedCx, zAmt);
+          const curCy = lerp(baseCy, clampedCy, zAmt);
+
+          const cardX = curCx - curW / 2;
+          const cardY = curCy - curH / 2;
+
+          state.tileRects.push({
+            z: el.z,
+            baseX: baseX,
+            baseY: baseY,
+            baseW: cellW,
+            baseH: cellH,
+            curX: cardX,
+            curY: cardY,
+            curW: curW,
+            curH: curH
+          });
+
+          drawQueue.push({
+            el: el,
+            x: cardX,
+            y: cardY,
+            w: curW,
+            h: curH,
+            zoom: zAmt,
+            ionT: ionT,
+            priority: el.z === activeZ ? 1000 : zAmt
+          });
+        }
+
+        // Sort so zoomed tiles render cleanly above neighboring tiles
+        drawQueue.sort(function (a, b) {
+          return a.priority - b.priority;
+        });
+
+        for (let j = 0; j < drawQueue.length; j++) {
+          const item = drawQueue[j];
+          drawElementCard(item.el, item.x, item.y, item.w, item.h, item.zoom, item.ionT);
+        }
+      }
+
+      function updateStatusBar() {
+        if (state.hoveredZ === null) {
+          statusBar.textContent = state.allIonsMode
+            ? "Showing all GCSE ions simultaneously • Hover over any ion to zoom in and click to animate back to an atom."
+            : "Hover over any element to zoom in • Click a hovered element to animate ion formation.";
+          return;
+        }
+        const el = ELEMENTS.find(function (item) { return item.z === state.hoveredZ; });
+        if (!el) return;
+        const isIonized = el.ionCharge !== "" && state.ionTarget[el.z] === 1;
+        const shellsText = isIonized
+          ? (el.ionShells.length > 0 ? "[" + el.ionShells.join(", ") + "]" + el.ionCharge : "[0]" + el.ionCharge)
+          : el.shells.join(", ");
+
+        statusBar.textContent =
+          (isIonized ? el.name + " Ion (" + el.ionLabel + ")" : el.name + " Atom (" + el.sym + ")") +
+          " • Electronic structure: " + shellsText +
+          " • " + el.ionNote +
+          (el.ionCharge !== "" ? " (Click zoomed card to animate Atom ↔ Ion)" : "");
+      }
+
+      function findElementAt(mx, my) {
+        // First check the currently zoomed card's expanded bounds so moving inside it stays hovered
+        if (state.hoveredZ !== null) {
+          for (let i = 0; i < state.tileRects.length; i++) {
+            const r = state.tileRects[i];
+            if (r.z === state.hoveredZ) {
+              if (mx >= r.curX && mx <= r.curX + r.curW && my >= r.curY && my <= r.curY + r.curH) {
+                return r.z;
+              }
+            }
+          }
+        }
+        // Otherwise check base grid tile positions
+        for (let j = 0; j < state.tileRects.length; j++) {
+          const r = state.tileRects[j];
+          if (mx >= r.baseX && mx <= r.baseX + r.baseW && my >= r.baseY && my <= r.baseY + r.baseH) {
+            return r.z;
+          }
+        }
+        return null;
+      }
+
+      // Pointer / Hover interaction
+      canvas.addEventListener("mousemove", function (e) {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const hitZ = findElementAt(mx, my);
+        if (hitZ !== state.hoveredZ) {
+          // Restore previously hovered tile back to the current global mode default when leaving
+          if (state.hoveredZ !== null) {
+            const prevEl = ELEMENTS.find(function (item) { return item.z === state.hoveredZ; });
+            state.ionTarget[state.hoveredZ] = (state.allIonsMode && prevEl && prevEl.ionCharge !== "") ? 1 : 0;
+          }
+          state.hoveredZ = hitZ;
+          updateStatusBar();
+        }
+        canvas.style.cursor = hitZ !== null ? "pointer" : "default";
+      });
+
+      canvas.addEventListener("mouseleave", function () {
+        if (state.hoveredZ !== null) {
+          const prevEl = ELEMENTS.find(function (item) { return item.z === state.hoveredZ; });
+          state.ionTarget[state.hoveredZ] = (state.allIonsMode && prevEl && prevEl.ionCharge !== "") ? 1 : 0;
+        }
+        state.hoveredZ = null;
+        updateStatusBar();
+      });
+
+      // Click on hovered element to animate Atom <-> Ion formation in both normal and Show All Ions modes
+      canvas.addEventListener("click", function (e) {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const hitZ = findElementAt(mx, my);
+        if (hitZ === null) return;
+
+        state.hoveredZ = hitZ;
+
+        const el = ELEMENTS.find(function (item) { return item.z === hitZ; });
+        if (el && el.ionCharge !== "") {
+          state.ionTarget[hitZ] = state.ionTarget[hitZ] === 1 ? 0 : 1;
+        }
+        updateStatusBar();
+      });
+
+      window.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+          state.hoveredZ = null;
+          ELEMENTS.forEach(function (el) {
+            state.ionTarget[el.z] = (state.allIonsMode && el.ionCharge !== "") ? 1 : 0;
+          });
+          updateStatusBar();
+        }
+      });
+
+      // Toggle "Show All Ions" (instant static switch without ionize animation)
+      document.getElementById("toggleAllIonsBtn").addEventListener("click", function (e) {
+        state.allIonsMode = !state.allIonsMode;
+        const btn = e.currentTarget;
+
+        ELEMENTS.forEach(function (el) {
+          const val = state.allIonsMode && el.ionCharge !== "" ? 1 : 0;
+          state.ionTarget[el.z] = val;
+          state.ionProgress[el.z] = val; // Set immediately without animation
+        });
+
+        if (state.allIonsMode) {
+          btn.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-400 shadow-sm hover:bg-amber-100 transition cursor-pointer";
+          btn.textContent = "⚡ Show All Ions: ON";
+        } else {
+          btn.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-800 border border-slate-300 shadow-sm hover:bg-slate-50 transition cursor-pointer";
+          btn.textContent = "⚡ Show All Ions: OFF";
+        }
+        updateStatusBar();
+      });
+
+      // Top toolbar buttons
+      document.getElementById("togglePairingBtn").addEventListener("click", function (e) {
+        state.pairedElectrons = !state.pairedElectrons;
+        const btn = e.currentTarget;
+        if (state.pairedElectrons) {
+          btn.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-700 border border-blue-300 shadow-sm hover:bg-blue-100 transition cursor-pointer";
+          btn.textContent = "Electron Pairing: ON";
+        } else {
+          btn.className = "px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-300 shadow-sm hover:bg-slate-50 transition cursor-pointer";
+          btn.textContent = "Electron Pairing: OFF";
+        }
+      });
+
+      document.getElementById("toggleAnimBtn").addEventListener("click", function (e) {
+        state.paused = !state.paused;
+        const btn = e.currentTarget;
+        btn.textContent = state.paused ? "▶ Resume Orbit" : "⏸ Pause Orbit";
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      // Main 60fps animation loop
+      let lastStamp = performance.now();
+      function loop(now) {
+        try {
+          const dt = Math.min(0.05, (now - lastStamp) / 1000);
+          lastStamp = now;
+
+          if (!state.paused) {
+            state.time += dt;
+          }
+
+          const activeZ = state.hoveredZ;
+          const zoomSpeed = 7.5;
+          const ionSpeed = 1.45;
+
+          for (let i = 0; i < ELEMENTS.length; i++) {
+            const z = ELEMENTS[i].z;
+
+            // Smooth hover zoom interpolation
+            const targetZ = z === activeZ ? 1 : 0;
+            const currentZ = state.zoomAmounts[z] || 0;
+            if (currentZ < targetZ) {
+              state.zoomAmounts[z] = Math.min(targetZ, currentZ + dt * zoomSpeed);
+            } else if (currentZ > targetZ) {
+              state.zoomAmounts[z] = Math.max(targetZ, currentZ - dt * zoomSpeed);
+            }
+
+            // Smooth Atom <-> Ion transition when clicked in normal mode
+            const targetI = state.ionTarget[z] || 0;
+            const currentI = state.ionProgress[z] || 0;
+            if (currentI < targetI) {
+              state.ionProgress[z] = Math.min(targetI, currentI + dt * ionSpeed);
+            } else if (currentI > targetI) {
+              state.ionProgress[z] = Math.max(targetI, currentI - dt * ionSpeed);
+            }
+          }
+
+          render();
+        } catch (err) {
+          console.error("Bohr simulation error:", err);
+        }
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
